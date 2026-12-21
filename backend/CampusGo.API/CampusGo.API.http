@@ -1,0 +1,11 @@
+@CampusGo.API_HostAddress = http://localhost:5227
+
+GET {{CampusGo.API_HostAddress}}/openapi/v1.json
+Accept: application/json
+
+###
+
+GET {{CampusGo.API_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
