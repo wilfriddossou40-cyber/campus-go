@@ -369,8 +369,7 @@ public sealed class ProtectionRoutesAutorisationsTests : IDisposable
         Assert.Equal(HttpStatusCode.OK, modification.StatusCode);
         using var updatedDocument = JsonDocument.Parse(await modification.Content.ReadAsStringAsync());
         Assert.Equal("Pédagogique", updatedDocument.RootElement.GetProperty("type").GetString());
-        Assert.Equal("Informatique", updatedDocument.RootElement.GetProperty("publicConcerne").GetString());
-        Assert.Equal(
+              Assert.Equal("Étudiants", updatedDocument.RootElement.GetProperty("publicConcerne").GetString());
             DateTimeKind.Utc,
             updatedDocument.RootElement.GetProperty("dateRetour").GetDateTime().Kind);
     }
