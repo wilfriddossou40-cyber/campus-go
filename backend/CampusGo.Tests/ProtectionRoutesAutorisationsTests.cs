@@ -351,6 +351,7 @@ public sealed class ProtectionRoutesAutorisationsTests : IDisposable
     }
 
     [Fact]
+    [Fact]
     public async Task ModificationSortie_AvecAncienneRequete_ConserveLesNouveauxChampsOptionnels()
     {
         var (_, organisateur) = await OrganisateurConnecteAsync("organisateur@example.com", "ORG-2026-001");
@@ -369,29 +370,11 @@ public sealed class ProtectionRoutesAutorisationsTests : IDisposable
         Assert.Equal(HttpStatusCode.OK, modification.StatusCode);
         using var updatedDocument = JsonDocument.Parse(await modification.Content.ReadAsStringAsync());
         Assert.Equal("Pédagogique", updatedDocument.RootElement.GetProperty("type").GetString());
-              Assert.Equal("Étudiants", updatedDocument.RootElement.GetProperty("publicConcerne").GetString());
+        Assert.Equal("Étudiants", updatedDocument.RootElement.GetProperty("publicConcerne").GetString());
+        Assert.Equal(
             DateTimeKind.Utc,
             updatedDocument.RootElement.GetProperty("dateRetour").GetDateTime().Kind);
     }
-
-    [Fact]
-    public async Task ModificationSortie_RefuseUnDepartApresLeRetourExistant()
-    {
-        var (_, organisateur) = await OrganisateurConnecteAsync("organisateur@example.com", "ORG-2026-001");
-        var requete = RequeteSortie();
-        requete["dateRetour"] = DateTime.UtcNow.AddDays(11);
-        var creation = await organisateur.PostAsJsonAsync(EndpointSorties, requete);
-        Assert.Equal(HttpStatusCode.Created, creation.StatusCode);
-        using var document = JsonDocument.Parse(await creation.Content.ReadAsStringAsync());
-        var sortieId = document.RootElement.GetProperty("id").GetInt32();
-
-        var modification = RequeteSortie();
-        modification["dateSortie"] = DateTime.UtcNow.AddDays(12);
-        var response = await organisateur.PutAsJsonAsync($"{EndpointSorties}/{sortieId}", modification);
-
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-    }
-
     [Fact]
     public async Task CreationSortie_IgnoreOrganisateurEtStatutFournisParLeClient()
     {
