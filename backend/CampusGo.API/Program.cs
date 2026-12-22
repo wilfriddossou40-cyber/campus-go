@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using CampusGo.API.Authentication;
 using CampusGo.API.Data;
 using CampusGo.API.Models;
 using Microsoft.AspNetCore.Identity;
@@ -12,6 +13,7 @@ builder.Services.AddOpenApi();
 builder.Services.AddControllers().AddJsonOptions(options =>
     options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.Services.AddScoped<IPasswordHasher<Utilisateur>, PasswordHasher<Utilisateur>>();
+builder.Services.AddAuthentificationCampusGo();
 
 var connectionString = builder.Configuration.GetConnectionString("CampusGoConnection")
     ?? throw new InvalidOperationException("Connection string 'CampusGoConnection' is not configured.");
@@ -28,6 +30,8 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+app.UseAuthentication();
+app.UseAuthorization();
 app.MapControllers();
 
 var summaries = new[]

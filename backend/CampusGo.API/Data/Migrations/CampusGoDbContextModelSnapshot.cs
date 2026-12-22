@@ -16,7 +16,7 @@ partial class CampusGoDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261222143754_AjoutChampsEtudiant";
+    public override string LastMigrationId => "20261222152526_AjoutVersionSession";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -198,6 +198,9 @@ partial class CampusGoDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("character varying(100)");
 
                 b.Property<int>("Role")
+                    .HasColumnType("integer");
+
+                b.Property<int>("VersionSession")
                     .HasColumnType("integer");
 
                 b.HasKey("Id");

@@ -24,6 +24,7 @@ public class CampusGoDbContext(DbContextOptions<CampusGoDbContext> options) : Db
             entity.Property(utilisateur => utilisateur.MotDePasseHash).IsRequired();
             entity.Property(utilisateur => utilisateur.Role).IsRequired();
             entity.Property(utilisateur => utilisateur.DateCreation).IsRequired();
+            entity.Property(utilisateur => utilisateur.VersionSession).IsRequired();
             entity.HasIndex(utilisateur => utilisateur.Email).IsUnique();
             entity.HasIndex(utilisateur => utilisateur.Matricule).IsUnique();
         });

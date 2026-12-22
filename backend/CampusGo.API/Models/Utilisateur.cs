@@ -12,6 +12,7 @@ public class Utilisateur
     public string MotDePasseHash { get; set; } = null!;
     public RoleUtilisateur Role { get; set; }
     public DateTime DateCreation { get; set; }
+    public int VersionSession { get; set; }
 }
 
 public enum RoleUtilisateur
