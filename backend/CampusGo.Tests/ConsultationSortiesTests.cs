@@ -134,6 +134,7 @@ public sealed class ConsultationSortiesTests : IDisposable
         var db = scope.ServiceProvider.GetRequiredService<CampusGoDbContext>();
         var reservation = new Reservation
         {
+            CodeReservation = Guid.NewGuid().ToString("N"),
             SortieId = sortieId,
             EtudiantId = etudiantId,
             Statut = statut,

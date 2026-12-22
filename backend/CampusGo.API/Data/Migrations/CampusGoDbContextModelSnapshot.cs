@@ -224,7 +224,7 @@ partial class CampusGoDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("character varying(150)");
 
                 b.Property<string>("TypeSortie")
-                    .IsRequired()
+                    .IsRequired();
                 b.Property<string>("Type")
                     .HasMaxLength(100)
                     .HasColumnType("character varying(100)");
