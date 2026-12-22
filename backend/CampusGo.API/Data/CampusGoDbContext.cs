@@ -17,11 +17,15 @@ public class CampusGoDbContext(DbContextOptions<CampusGoDbContext> options) : Db
             entity.HasKey(utilisateur => utilisateur.Id);
             entity.Property(utilisateur => utilisateur.Nom).IsRequired().HasMaxLength(100);
             entity.Property(utilisateur => utilisateur.Prenom).IsRequired().HasMaxLength(100);
+            entity.Property(utilisateur => utilisateur.Matricule).IsRequired().HasMaxLength(50);
             entity.Property(utilisateur => utilisateur.Email).IsRequired().HasMaxLength(150);
+            entity.Property(utilisateur => utilisateur.Filiere).IsRequired().HasMaxLength(100);
+            entity.Property(utilisateur => utilisateur.Niveau).IsRequired().HasMaxLength(50);
             entity.Property(utilisateur => utilisateur.MotDePasseHash).IsRequired();
             entity.Property(utilisateur => utilisateur.Role).IsRequired();
             entity.Property(utilisateur => utilisateur.DateCreation).IsRequired();
             entity.HasIndex(utilisateur => utilisateur.Email).IsUnique();
+            entity.HasIndex(utilisateur => utilisateur.Matricule).IsUnique();
         });
 
         modelBuilder.Entity<Sortie>(entity =>
