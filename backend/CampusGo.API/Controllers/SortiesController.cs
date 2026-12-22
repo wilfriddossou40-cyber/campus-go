@@ -141,6 +141,15 @@ public sealed class SortiesController(CampusGoDbContext db) : ControllerBase
                 $"La capacité ne peut pas être inférieure aux {reservationsConfirmees} réservations confirmées.");
         }
 
+        // Une date de retour conservée doit rester postérieure au nouveau départ.
+        if (request.DateRetour is null && sortie.DateRetour <= request.DateSortie)
+        {
+            ModelState.AddModelError(
+                nameof(request.DateRetour),
+                "La date de retour doit être postérieure à la date de départ.");
+            return ValidationProblem(ModelState);
+        }
+
         Appliquer(request, sortie);
         sortie.DateModification = DateTime.UtcNow;
         await db.SaveChangesAsync();
@@ -324,11 +333,11 @@ public sealed class SortiesController(CampusGoDbContext db) : ControllerBase
         sortie.Description = request.Description.Trim();
         sortie.TypeSortie = request.TypeSortie.Trim();
         sortie.Lieu = request.Lieu.Trim();
-        sortie.Type = request.Type?.Trim();
+        sortie.Type = request.Type?.Trim() ?? sortie.Type;
         sortie.DateSortie = Sortie.NormaliserDateUtc(request.DateSortie!.Value);
         sortie.HeureDebut = request.HeureDebut!.Value;
         sortie.HeureFin = request.HeureFin;
-        sortie.DateRetour = request.DateRetour;
+        sortie.DateRetour = request.DateRetour ?? sortie.DateRetour;
         sortie.NombrePlaces = request.NombrePlaces;
         sortie.PublicConcerne = request.PublicConcerne.Trim();
         sortie.Prix = request.Prix;
