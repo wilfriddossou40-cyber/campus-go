@@ -23,6 +23,7 @@ public sealed class AuthController(
     private static readonly string HashFactice =
         new PasswordHasher<Utilisateur>().HashPassword(new Utilisateur(), "MotDePasseFactice123!");
 
+    [AllowAnonymous]
     [HttpPost("connexion")]
     [ProducesResponseType(typeof(UtilisateurConnecteResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
@@ -90,6 +91,7 @@ public sealed class AuthController(
         return Ok(UtilisateurConnecteResponse.Depuis(utilisateur));
     }
 
+    [AllowAnonymous]
     [HttpPost("deconnexion")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IActionResult> Deconnexion()

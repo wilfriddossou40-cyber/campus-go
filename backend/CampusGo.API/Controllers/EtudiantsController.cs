@@ -1,6 +1,7 @@
 using CampusGo.API.Data;
 using CampusGo.API.Dtos;
 using CampusGo.API.Models;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -14,6 +15,7 @@ public sealed class EtudiantsController(
     CampusGoDbContext db,
     IPasswordHasher<Utilisateur> passwordHasher) : ControllerBase
 {
+    [AllowAnonymous]
     [HttpPost("inscription")]
     [ProducesResponseType(typeof(EtudiantInscritResponse), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]

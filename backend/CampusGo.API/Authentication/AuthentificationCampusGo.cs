@@ -2,6 +2,7 @@ using System.Security.Claims;
 using CampusGo.API.Data;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
 
 namespace CampusGo.API.Authentication;
@@ -23,14 +24,17 @@ public static class AuthentificationCampusGo
                 options.ExpireTimeSpan = TimeSpan.FromHours(8);
                 options.SlidingExpiration = true;
 
-                // Vérifie à chaque requête que le cookie correspond à la version de session en base.
-                // Incrémenter VersionSession à la déconnexion invalide donc aussi les cookies copiés.
+                // Vérifie à chaque requête que le cookie correspond toujours à la base :
+                // version de session (invalidation réelle à la déconnexion) et rôle (source fiable).
                 options.Events.OnValidatePrincipal = async contexte =>
                 {
                     var idClaim = contexte.Principal?.FindFirstValue(ClaimTypes.NameIdentifier);
                     var versionClaim = contexte.Principal?.FindFirstValue(ClaimVersionSession);
+                    var roleClaim = contexte.Principal?.FindFirstValue(ClaimTypes.Role);
 
-                    if (!int.TryParse(idClaim, out var id) || !int.TryParse(versionClaim, out var version))
+                    if (!int.TryParse(idClaim, out var id)
+                        || !int.TryParse(versionClaim, out var version)
+                        || roleClaim is null)
                     {
                         contexte.RejectPrincipal();
                         await contexte.HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
@@ -38,12 +42,14 @@ public static class AuthentificationCampusGo
                     }
 
                     var db = contexte.HttpContext.RequestServices.GetRequiredService<CampusGoDbContext>();
-                    var versionActuelle = await db.Utilisateurs
+                    var utilisateur = await db.Utilisateurs
                         .Where(utilisateur => utilisateur.Id == id)
-                        .Select(utilisateur => (int?)utilisateur.VersionSession)
+                        .Select(utilisateur => new { utilisateur.VersionSession, utilisateur.Role })
                         .SingleOrDefaultAsync();
 
-                    if (versionActuelle != version)
+                    if (utilisateur is null
+                        || utilisateur.VersionSession != version
+                        || utilisateur.Role.ToString() != roleClaim)
                     {
                         contexte.RejectPrincipal();
                         await contexte.HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
@@ -64,7 +70,14 @@ public static class AuthentificationCampusGo
                 };
             });
 
-        services.AddAuthorization();
+        services.AddAuthorization(options =>
+        {
+            // Sécurisé par défaut : toute route exige une authentification.
+            // Seules les actions explicitement marquées [AllowAnonymous] restent publiques.
+            options.FallbackPolicy = new AuthorizationPolicyBuilder()
+                .RequireAuthenticatedUser()
+                .Build();
+        });
         return services;
     }
 }
