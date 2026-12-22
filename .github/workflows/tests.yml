@@ -1,0 +1,26 @@
+
+name: CampusGo Tests
+
+on:
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Recuperer le code
+        uses: actions/checkout@v4
+
+      - name: Installer .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 11.0.x
+
+      - name: Restaurer les dependances
+        run: dotnet restore CAMPUS-GO.slnx
+
+      - name: Compiler et executer les tests
+        run: dotnet test CAMPUS-GO.slnx --no-restore --configuration Release

@@ -1,5 +1,6 @@
 <Solution>
   <Folder Name="/backend/">
     <Project Path="backend/CampusGo.API/CampusGo.API.csproj" />
+    <Project Path="backend/CampusGo.Tests/CampusGo.Tests.csproj" />
   </Folder>
 </Solution>
