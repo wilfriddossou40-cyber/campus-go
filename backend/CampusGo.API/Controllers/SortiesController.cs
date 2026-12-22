@@ -26,7 +26,10 @@ public sealed class SortiesController(CampusGoDbContext db) : ControllerBase
             Titre = request.Titre.Trim(),
             Description = request.Description.Trim(),
             Lieu = request.Lieu.Trim(),
+            Type = request.Type?.Trim(),
+            PublicConcerne = request.PublicConcerne?.Trim(),
             DateSortie = request.DateSortie!.Value,
+            DateRetour = request.DateRetour,
             DateLimiteReservation = request.DateLimiteReservation!.Value,
             NombrePlaces = request.NombrePlaces,
             Prix = request.Prix,
@@ -75,10 +78,33 @@ public sealed class SortiesController(CampusGoDbContext db) : ControllerBase
             return Forbid();
         }
 
+        var dateRetour = request.DateRetour ?? sortie.DateRetour;
+        if (dateRetour.HasValue && dateRetour.Value <= request.DateSortie!.Value)
+        {
+            ModelState.AddModelError(
+                nameof(request.DateRetour),
+                "La date de retour doit être postérieure à la date de départ.");
+            return ValidationProblem(ModelState);
+        }
+
         sortie.Titre = request.Titre.Trim();
         sortie.Description = request.Description.Trim();
         sortie.Lieu = request.Lieu.Trim();
+        if (request.Type is not null)
+        {
+            sortie.Type = request.Type.Trim();
+        }
+
+        if (request.PublicConcerne is not null)
+        {
+            sortie.PublicConcerne = request.PublicConcerne.Trim();
+        }
+
         sortie.DateSortie = request.DateSortie!.Value;
+        if (request.DateRetour.HasValue)
+        {
+            sortie.DateRetour = request.DateRetour;
+        }
         sortie.DateLimiteReservation = request.DateLimiteReservation!.Value;
         sortie.NombrePlaces = request.NombrePlaces;
         sortie.Prix = request.Prix;

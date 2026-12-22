@@ -9,6 +9,7 @@ public class CampusGoDbContext(DbContextOptions<CampusGoDbContext> options) : Db
     public DbSet<Sortie> Sorties => Set<Sortie>();
     public DbSet<Reservation> Reservations => Set<Reservation>();
     public DbSet<Paiement> Paiements => Set<Paiement>();
+    public DbSet<Notification> Notifications => Set<Notification>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -35,12 +36,26 @@ public class CampusGoDbContext(DbContextOptions<CampusGoDbContext> options) : Db
             entity.Property(sortie => sortie.Titre).IsRequired().HasMaxLength(150);
             entity.Property(sortie => sortie.Description).IsRequired();
             entity.Property(sortie => sortie.Lieu).IsRequired().HasMaxLength(200);
+            entity.Property(sortie => sortie.Type).HasMaxLength(100);
+            entity.Property(sortie => sortie.PublicConcerne).HasMaxLength(200);
             entity.Property(sortie => sortie.DateSortie).IsRequired();
             entity.Property(sortie => sortie.DateLimiteReservation).IsRequired();
             entity.Property(sortie => sortie.NombrePlaces).IsRequired();
             entity.Property(sortie => sortie.Prix).IsRequired().HasPrecision(10, 2);
             entity.Property(sortie => sortie.Statut).IsRequired();
             entity.Property(sortie => sortie.OrganisateurId).IsRequired();
+            entity.HasIndex(sortie => new { sortie.Statut, sortie.DateSortie });
+            entity.ToTable(table =>
+            {
+                table.HasCheckConstraint("CK_Sorties_NombrePlaces", "\"NombrePlaces\" > 0");
+                table.HasCheckConstraint("CK_Sorties_Prix", "\"Prix\" >= 0");
+                table.HasCheckConstraint(
+                    "CK_Sorties_DateRetour",
+                    "\"DateRetour\" IS NULL OR \"DateRetour\" > \"DateSortie\"");
+                table.HasCheckConstraint(
+                    "CK_Sorties_DateLimiteReservation",
+                    "\"DateLimiteReservation\" <= \"DateSortie\"");
+            });
             entity.HasOne(sortie => sortie.Organisateur)
                 .WithMany()
                 .HasForeignKey(sortie => sortie.OrganisateurId)
@@ -50,11 +65,17 @@ public class CampusGoDbContext(DbContextOptions<CampusGoDbContext> options) : Db
         modelBuilder.Entity<Reservation>(entity =>
         {
             entity.HasKey(reservation => reservation.Id);
+            entity.Property(reservation => reservation.CodeReservation).IsRequired().HasMaxLength(64);
             entity.Property(reservation => reservation.DateReservation).IsRequired();
             entity.Property(reservation => reservation.Statut).IsRequired();
             entity.Property(reservation => reservation.EtudiantId).IsRequired();
             entity.Property(reservation => reservation.SortieId).IsRequired();
+            entity.HasIndex(reservation => reservation.CodeReservation).IsUnique();
+            entity.HasIndex(reservation => new { reservation.SortieId, reservation.Statut });
             entity.HasIndex(reservation => new { reservation.EtudiantId, reservation.SortieId }).IsUnique();
+            entity.HasIndex(reservation => new { reservation.SortieId, reservation.RangListeAttente })
+                .IsUnique()
+                .HasFilter("\"RangListeAttente\" IS NOT NULL");
             entity.HasOne(reservation => reservation.Etudiant)
                 .WithMany()
                 .HasForeignKey(reservation => reservation.EtudiantId)
@@ -62,6 +83,22 @@ public class CampusGoDbContext(DbContextOptions<CampusGoDbContext> options) : Db
             entity.HasOne(reservation => reservation.Sortie)
                 .WithMany(sortie => sortie.Reservations)
                 .HasForeignKey(reservation => reservation.SortieId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<Notification>(entity =>
+        {
+            entity.HasKey(notification => notification.Id);
+            entity.Property(notification => notification.Type).IsRequired();
+            entity.Property(notification => notification.DestinataireId).IsRequired();
+            entity.Property(notification => notification.Contenu).IsRequired();
+            entity.Property(notification => notification.DateCreation).IsRequired();
+            entity.Property(notification => notification.EtatEnvoi).IsRequired();
+            entity.HasIndex(notification => new { notification.DestinataireId, notification.DateCreation });
+            entity.HasIndex(notification => new { notification.EtatEnvoi, notification.DateCreation });
+            entity.HasOne(notification => notification.Destinataire)
+                .WithMany()
+                .HasForeignKey(notification => notification.DestinataireId)
                 .OnDelete(DeleteBehavior.Restrict);
         });
 
@@ -79,6 +116,9 @@ public class CampusGoDbContext(DbContextOptions<CampusGoDbContext> options) : Db
             entity.Property(paiement => paiement.IdentifiantTransaction).HasMaxLength(150);
             entity.Property(paiement => paiement.DateCreation).IsRequired();
             entity.HasIndex(paiement => paiement.ReservationId).IsUnique();
+            entity.HasIndex(paiement => paiement.IdentifiantTransaction)
+                .IsUnique()
+                .HasFilter("\"IdentifiantTransaction\" IS NOT NULL");
             entity.HasOne(paiement => paiement.Reservation)
                 .WithOne(reservation => reservation.Paiement)
                 .HasForeignKey<Paiement>(paiement => paiement.ReservationId)
