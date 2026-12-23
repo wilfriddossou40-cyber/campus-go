@@ -16,7 +16,7 @@ partial class CampusGoDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261222152526_AjoutVersionSession";
+    public override string LastMigrationId => "20261223210634_AjoutDetailsSortie";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -112,7 +112,13 @@ partial class CampusGoDbContextModelSnapshot : ModelSnapshot
 
                 NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
 
+                b.Property<DateTime>("DateCreation")
+                    .HasColumnType("timestamp with time zone");
+
                 b.Property<DateTime>("DateLimiteReservation")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<DateTime?>("DateModification")
                     .HasColumnType("timestamp with time zone");
 
                 b.Property<DateTime>("DateSortie")
@@ -121,6 +127,12 @@ partial class CampusGoDbContextModelSnapshot : ModelSnapshot
                 b.Property<string>("Description")
                     .IsRequired()
                     .HasColumnType("text");
+
+                b.Property<TimeOnly>("HeureDebut")
+                    .HasColumnType("time without time zone");
+
+                b.Property<TimeOnly?>("HeureFin")
+                    .HasColumnType("time without time zone");
 
                 b.Property<string>("Lieu")
                     .IsRequired()
@@ -137,6 +149,11 @@ partial class CampusGoDbContextModelSnapshot : ModelSnapshot
                     .HasPrecision(10, 2)
                     .HasColumnType("numeric(10,2)");
 
+                b.Property<string>("PublicConcerne")
+                    .IsRequired()
+                    .HasMaxLength(150)
+                    .HasColumnType("character varying(150)");
+
                 b.Property<int>("Statut")
                     .HasColumnType("integer");
 
@@ -144,6 +161,11 @@ partial class CampusGoDbContextModelSnapshot : ModelSnapshot
                     .IsRequired()
                     .HasMaxLength(150)
                     .HasColumnType("character varying(150)");
+
+                b.Property<string>("TypeSortie")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)");
 
                 b.HasKey("Id");
 

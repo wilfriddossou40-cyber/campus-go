@@ -20,19 +20,14 @@ public sealed class SortiesController(CampusGoDbContext db) : ControllerBase
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     public async Task<IActionResult> Creer(SortieRequest request)
     {
-        // L'organisateur est toujours l'utilisateur authentifié, jamais une valeur du client.
+        // L'organisateur et le statut initial viennent toujours du serveur, jamais du client.
         var sortie = new Sortie
         {
-            Titre = request.Titre.Trim(),
-            Description = request.Description.Trim(),
-            Lieu = request.Lieu.Trim(),
-            DateSortie = request.DateSortie!.Value,
-            DateLimiteReservation = request.DateLimiteReservation!.Value,
-            NombrePlaces = request.NombrePlaces,
-            Prix = request.Prix,
             Statut = StatutSortie.Brouillon,
-            OrganisateurId = IdUtilisateurConnecte
+            OrganisateurId = IdUtilisateurConnecte,
+            DateCreation = DateTime.UtcNow
         };
+        Appliquer(request, sortie);
 
         db.Sorties.Add(sortie);
         await db.SaveChangesAsync();
@@ -62,6 +57,7 @@ public sealed class SortiesController(CampusGoDbContext db) : ControllerBase
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
     public async Task<IActionResult> Modifier(int id, SortieRequest request)
     {
         var sortie = await db.Sorties.FindAsync(id);
@@ -75,14 +71,24 @@ public sealed class SortiesController(CampusGoDbContext db) : ControllerBase
             return Forbid();
         }
 
-        sortie.Titre = request.Titre.Trim();
-        sortie.Description = request.Description.Trim();
-        sortie.Lieu = request.Lieu.Trim();
-        sortie.DateSortie = request.DateSortie!.Value;
-        sortie.DateLimiteReservation = request.DateLimiteReservation!.Value;
-        sortie.NombrePlaces = request.NombrePlaces;
-        sortie.Prix = request.Prix;
+        if (sortie.Statut is not (StatutSortie.Brouillon or StatutSortie.Publiee))
+        {
+            return Conflit(
+                "Modification impossible",
+                "Seules les sorties au statut Brouillon ou Publiee peuvent être modifiées.");
+        }
 
+        var reservationsConfirmees = await db.Reservations.CountAsync(reservation =>
+            reservation.SortieId == id && reservation.Statut == StatutReservation.Confirmee);
+        if (request.NombrePlaces < reservationsConfirmees)
+        {
+            return Conflit(
+                "Capacité insuffisante",
+                $"La capacité ne peut pas être inférieure aux {reservationsConfirmees} réservations confirmées.");
+        }
+
+        Appliquer(request, sortie);
+        sortie.DateModification = DateTime.UtcNow;
         await db.SaveChangesAsync();
 
         return Ok(SortieResponse.Depuis(sortie));
@@ -93,6 +99,7 @@ public sealed class SortiesController(CampusGoDbContext db) : ControllerBase
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
     public async Task<IActionResult> Supprimer(int id)
     {
         var sortie = await db.Sorties.FindAsync(id);
@@ -106,11 +113,179 @@ public sealed class SortiesController(CampusGoDbContext db) : ControllerBase
             return Forbid();
         }
 
+        if (sortie.Statut != StatutSortie.Brouillon)
+        {
+            return Conflit(
+                "Suppression impossible",
+                "Seule une sortie au statut Brouillon peut être supprimée.");
+        }
+
+        if (await db.Reservations.AnyAsync(reservation => reservation.SortieId == id))
+        {
+            return Conflit(
+                "Suppression impossible",
+                "Une sortie avec des réservations ne peut pas être supprimée.");
+        }
+
         db.Sorties.Remove(sortie);
         await db.SaveChangesAsync();
 
         return NoContent();
     }
+
+    [HttpPost("{id:int}/publier")]
+    [ProducesResponseType(typeof(SortieResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> Publier(int id)
+    {
+        var sortie = await db.Sorties.FindAsync(id);
+        if (sortie is null)
+        {
+            return NotFound();
+        }
+
+        if (sortie.OrganisateurId != IdUtilisateurConnecte)
+        {
+            return Forbid();
+        }
+
+        if (sortie.Statut != StatutSortie.Brouillon)
+        {
+            return Conflit(
+                "Publication impossible",
+                "Seule une sortie au statut Brouillon peut être publiée.");
+        }
+
+        var maintenant = DateTime.UtcNow;
+        var dateLimite = Sortie.EnUtc(sortie.DateLimiteReservation);
+        if (sortie.DebutUtc <= maintenant)
+        {
+            return Conflit(
+                "Publication impossible",
+                "La date et l'heure de début de la sortie sont déjà passées.");
+        }
+
+        if (dateLimite <= maintenant)
+        {
+            return Conflit(
+                "Publication impossible",
+                "La date limite de réservation est déjà passée.");
+        }
+
+        if (dateLimite >= sortie.DebutUtc)
+        {
+            return Conflit(
+                "Publication impossible",
+                "La date limite de réservation doit être antérieure au début de la sortie.");
+        }
+
+        sortie.Statut = StatutSortie.Publiee;
+        sortie.DateModification = maintenant;
+        await db.SaveChangesAsync();
+
+        return Ok(SortieResponse.Depuis(sortie));
+    }
+
+    [HttpPost("{id:int}/annuler")]
+    [ProducesResponseType(typeof(SortieResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> Annuler(int id)
+    {
+        var sortie = await db.Sorties.FindAsync(id);
+        if (sortie is null)
+        {
+            return NotFound();
+        }
+
+        if (sortie.OrganisateurId != IdUtilisateurConnecte)
+        {
+            return Forbid();
+        }
+
+        if (sortie.Statut is not (StatutSortie.Brouillon or StatutSortie.Publiee or StatutSortie.Complete))
+        {
+            return Conflit(
+                "Annulation impossible",
+                "Seules les sorties au statut Brouillon, Publiee ou Complete peuvent être annulées.");
+        }
+
+        // L'annulation est logique : réservations et paiements liés restent inchangés.
+        sortie.Statut = StatutSortie.Annulee;
+        sortie.DateModification = DateTime.UtcNow;
+        await db.SaveChangesAsync();
+
+        return Ok(SortieResponse.Depuis(sortie));
+    }
+
+    [HttpPost("{id:int}/terminer")]
+    [ProducesResponseType(typeof(SortieResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> Terminer(int id)
+    {
+        var sortie = await db.Sorties.FindAsync(id);
+        if (sortie is null)
+        {
+            return NotFound();
+        }
+
+        if (sortie.OrganisateurId != IdUtilisateurConnecte)
+        {
+            return Forbid();
+        }
+
+        if (sortie.Statut is not (StatutSortie.Publiee or StatutSortie.Complete))
+        {
+            return Conflit(
+                "Clôture impossible",
+                "Seules les sorties au statut Publiee ou Complete peuvent être terminées.");
+        }
+
+        var maintenant = DateTime.UtcNow;
+        if (sortie.FinUtc > maintenant)
+        {
+            return Conflit(
+                "Clôture impossible",
+                "La sortie n'est pas encore terminée.");
+        }
+
+        sortie.Statut = StatutSortie.Terminee;
+        sortie.DateModification = maintenant;
+        await db.SaveChangesAsync();
+
+        return Ok(SortieResponse.Depuis(sortie));
+    }
+
+    private static void Appliquer(SortieRequest request, Sortie sortie)
+    {
+        sortie.Titre = request.Titre.Trim();
+        sortie.Description = request.Description.Trim();
+        sortie.TypeSortie = request.TypeSortie.Trim();
+        sortie.Lieu = request.Lieu.Trim();
+        sortie.DateSortie = Sortie.NormaliserDateUtc(request.DateSortie!.Value);
+        sortie.HeureDebut = request.HeureDebut!.Value;
+        sortie.HeureFin = request.HeureFin;
+        sortie.NombrePlaces = request.NombrePlaces;
+        sortie.PublicConcerne = request.PublicConcerne.Trim();
+        sortie.Prix = request.Prix;
+        sortie.DateLimiteReservation = Sortie.EnUtc(request.DateLimiteReservation!.Value);
+    }
+
+    private ConflictObjectResult Conflit(string titre, string detail) =>
+        Conflict(new ProblemDetails
+        {
+            Status = StatusCodes.Status409Conflict,
+            Title = titre,
+            Detail = detail
+        });
 
     private int IdUtilisateurConnecte =>
         int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);

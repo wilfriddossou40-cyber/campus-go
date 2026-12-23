@@ -6,23 +6,35 @@ public sealed record SortieResponse(
     int Id,
     string Titre,
     string Description,
+    string TypeSortie,
     string Lieu,
     DateTime DateSortie,
-    DateTime DateLimiteReservation,
+    TimeOnly HeureDebut,
+    TimeOnly? HeureFin,
     int NombrePlaces,
+    string PublicConcerne,
     decimal Prix,
+    DateTime DateLimiteReservation,
     StatutSortie Statut,
-    int OrganisateurId)
+    int OrganisateurId,
+    DateTime DateCreation,
+    DateTime? DateModification)
 {
     public static SortieResponse Depuis(Sortie sortie) => new(
         sortie.Id,
         sortie.Titre,
         sortie.Description,
+        sortie.TypeSortie,
         sortie.Lieu,
         sortie.DateSortie,
-        sortie.DateLimiteReservation,
+        sortie.HeureDebut,
+        sortie.HeureFin,
         sortie.NombrePlaces,
+        sortie.PublicConcerne,
         sortie.Prix,
+        sortie.DateLimiteReservation,
         sortie.Statut,
-        sortie.OrganisateurId);
+        sortie.OrganisateurId,
+        sortie.DateCreation,
+        sortie.DateModification);
 }

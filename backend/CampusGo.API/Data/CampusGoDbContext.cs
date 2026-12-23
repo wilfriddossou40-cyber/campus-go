@@ -34,13 +34,19 @@ public class CampusGoDbContext(DbContextOptions<CampusGoDbContext> options) : Db
             entity.HasKey(sortie => sortie.Id);
             entity.Property(sortie => sortie.Titre).IsRequired().HasMaxLength(150);
             entity.Property(sortie => sortie.Description).IsRequired();
+            entity.Property(sortie => sortie.TypeSortie).IsRequired().HasMaxLength(100);
             entity.Property(sortie => sortie.Lieu).IsRequired().HasMaxLength(200);
             entity.Property(sortie => sortie.DateSortie).IsRequired();
+            entity.Property(sortie => sortie.HeureDebut).IsRequired();
+            entity.Property(sortie => sortie.HeureFin);
             entity.Property(sortie => sortie.DateLimiteReservation).IsRequired();
             entity.Property(sortie => sortie.NombrePlaces).IsRequired();
+            entity.Property(sortie => sortie.PublicConcerne).IsRequired().HasMaxLength(150);
             entity.Property(sortie => sortie.Prix).IsRequired().HasPrecision(10, 2);
             entity.Property(sortie => sortie.Statut).IsRequired();
             entity.Property(sortie => sortie.OrganisateurId).IsRequired();
+            entity.Property(sortie => sortie.DateCreation).IsRequired();
+            entity.Property(sortie => sortie.DateModification);
             entity.HasOne(sortie => sortie.Organisateur)
                 .WithMany()
                 .HasForeignKey(sortie => sortie.OrganisateurId)
