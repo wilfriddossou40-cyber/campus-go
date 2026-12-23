@@ -10,12 +10,25 @@ public partial class _20261222152526_AjoutVersionSession : Migration
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)
     {
-        migrationBuilder.AddColumn<int>(
-            name: "VersionSession",
-            table: "Utilisateurs",
-            type: "integer",
-            nullable: false,
-            defaultValue: 0);
+        migrationBuilder.Sql(
+            """
+            ALTER TABLE "Utilisateurs"
+                ADD COLUMN IF NOT EXISTS "VersionSession" integer NOT NULL DEFAULT 0;
+
+            DO $$
+            BEGIN
+                IF EXISTS (
+                    SELECT 1 FROM "Utilisateurs" WHERE "VersionSession" IS NULL
+                ) THEN
+                    RAISE EXCEPTION
+                        'Cannot apply AjoutVersionSession: existing VersionSession values contain NULL.';
+                END IF;
+            END $$;
+
+            ALTER TABLE "Utilisateurs"
+                ALTER COLUMN "VersionSession" SET NOT NULL,
+                ALTER COLUMN "VersionSession" DROP DEFAULT;
+            """);
     }
 
     /// <inheritdoc />
