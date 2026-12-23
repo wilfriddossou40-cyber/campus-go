@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using System.Security.Claims;
 using CampusGo.API.Data;
 using CampusGo.API.Dtos;
@@ -13,6 +14,59 @@ namespace CampusGo.API.Controllers;
 [Authorize(Roles = nameof(RoleUtilisateur.Organisateur))]
 public sealed class SortiesController(CampusGoDbContext db) : ControllerBase
 {
+    // Projection unique partagée par la liste et le détail : une seule requête, sans chargement des entités.
+    private static readonly Expression<Func<Sortie, SortiePubliqueResponse>> ProjectionPublique =
+        sortie => new SortiePubliqueResponse(
+            sortie.Id,
+            sortie.Titre,
+            sortie.Description,
+            sortie.TypeSortie,
+            sortie.Lieu,
+            sortie.DateSortie,
+            sortie.HeureDebut,
+            sortie.HeureFin,
+            sortie.PublicConcerne,
+            sortie.Prix,
+            sortie.DateLimiteReservation,
+            sortie.NombrePlaces,
+            sortie.Reservations.Count(reservation => reservation.Statut == StatutReservation.Confirmee),
+            sortie.Statut,
+            sortie.Organisateur.Nom,
+            sortie.Organisateur.Prenom);
+
+    [HttpGet]
+    [AllowAnonymous]
+    [ProducesResponseType(typeof(IEnumerable<SortiePubliqueResponse>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> ListePublique()
+    {
+        var sorties = await db.Sorties
+            .AsNoTracking()
+            .Where(sortie => sortie.Statut == StatutSortie.Publiee || sortie.Statut == StatutSortie.Complete)
+            .OrderBy(sortie => sortie.DateSortie)
+            .ThenBy(sortie => sortie.HeureDebut)
+            .ThenBy(sortie => sortie.Id)
+            .Select(ProjectionPublique)
+            .ToListAsync();
+
+        return Ok(sorties);
+    }
+
+    [HttpGet("{id:int}")]
+    [AllowAnonymous]
+    [ProducesResponseType(typeof(SortiePubliqueResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> DetailPublic(int id)
+    {
+        var sortie = await db.Sorties
+            .AsNoTracking()
+            .Where(sortie => sortie.Id == id
+                && (sortie.Statut == StatutSortie.Publiee || sortie.Statut == StatutSortie.Complete))
+            .Select(ProjectionPublique)
+            .SingleOrDefaultAsync();
+
+        return sortie is null ? NotFound() : Ok(sortie);
+    }
+
     [HttpPost]
     [ProducesResponseType(typeof(SortieResponse), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
