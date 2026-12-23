@@ -9,6 +9,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 
 namespace CampusGo.API.Controllers;
 
@@ -55,22 +56,7 @@ public sealed class AuthController(
             await db.SaveChangesAsync();
         }
 
-        var claims = new List<Claim>
-        {
-            new(ClaimTypes.NameIdentifier, utilisateur.Id.ToString()),
-            new(ClaimTypes.Name, $"{utilisateur.Prenom} {utilisateur.Nom}"),
-            new(ClaimTypes.Email, utilisateur.Email),
-            new(ClaimTypes.Role, utilisateur.Role.ToString()),
-            new(AuthentificationCampusGo.ClaimMatricule, utilisateur.Matricule),
-            new(AuthentificationCampusGo.ClaimVersionSession, utilisateur.VersionSession.ToString())
-        };
-        var principal = new ClaimsPrincipal(
-            new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme));
-
-        await HttpContext.SignInAsync(
-            CookieAuthenticationDefaults.AuthenticationScheme,
-            principal,
-            new AuthenticationProperties { IsPersistent = false });
+        await ConnecterAsync(utilisateur);
 
         return Ok(UtilisateurConnecteResponse.Depuis(utilisateur));
     }
@@ -81,14 +67,92 @@ public sealed class AuthController(
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     public async Task<IActionResult> Moi()
     {
-        var id = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
-        var utilisateur = await db.Utilisateurs.FindAsync(id);
+        var utilisateur = await db.Utilisateurs.FindAsync(IdUtilisateurConnecte);
         if (utilisateur is null)
         {
             return Unauthorized();
         }
 
         return Ok(UtilisateurConnecteResponse.Depuis(utilisateur));
+    }
+
+    [Authorize]
+    [HttpPut("moi")]
+    [ProducesResponseType(typeof(UtilisateurConnecteResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> ModifierProfil(ModificationProfilRequest request)
+    {
+        var utilisateur = await db.Utilisateurs.FindAsync(IdUtilisateurConnecte);
+        if (utilisateur is null)
+        {
+            return Unauthorized();
+        }
+
+        var email = request.Email.Trim().ToLowerInvariant();
+        if (await db.Utilisateurs.AnyAsync(u => u.Email == email && u.Id != utilisateur.Id))
+        {
+            return EmailDejaUtilise();
+        }
+
+        // Seuls les champs autorisés sont modifiés. Le rôle, le matricule, l'identifiant,
+        // la date de création, la version de session et le hash ne viennent jamais du client.
+        utilisateur.Nom = request.Nom.Trim();
+        utilisateur.Prenom = request.Prenom.Trim();
+        utilisateur.Email = email;
+        utilisateur.Filiere = request.Filiere.Trim();
+        utilisateur.Niveau = request.Niveau.Trim();
+
+        try
+        {
+            await db.SaveChangesAsync();
+        }
+        catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
+        {
+            // Deux modifications simultanées peuvent viser le même email :
+            // l'index unique PostgreSQL empêche alors le doublon.
+            return EmailDejaUtilise();
+        }
+
+        return Ok(UtilisateurConnecteResponse.Depuis(utilisateur));
+    }
+
+    [Authorize]
+    [HttpPost("changer-mot-de-passe")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<IActionResult> ChangerMotDePasse(ChangementMotDePasseRequest request)
+    {
+        var utilisateur = await db.Utilisateurs.FindAsync(IdUtilisateurConnecte);
+        if (utilisateur is null)
+        {
+            return Unauthorized();
+        }
+
+        var verification = passwordHasher.VerifyHashedPassword(
+            utilisateur, utilisateur.MotDePasseHash, request.MotDePasseActuel);
+        if (verification == PasswordVerificationResult.Failed)
+        {
+            return BadRequest(new ProblemDetails
+            {
+                Status = StatusCodes.Status400BadRequest,
+                Title = "Mot de passe actuel incorrect",
+                Detail = "Le mot de passe actuel est incorrect."
+            });
+        }
+
+        utilisateur.MotDePasseHash = passwordHasher.HashPassword(utilisateur, request.NouveauMotDePasse);
+
+        // Invalide tous les cookies émis avec l'ancienne version de session.
+        utilisateur.VersionSession++;
+        await db.SaveChangesAsync();
+
+        // Réémet un cookie pour la session courante avec la nouvelle version.
+        await ConnecterAsync(utilisateur);
+
+        return NoContent();
     }
 
     [AllowAnonymous]
@@ -110,11 +174,42 @@ public sealed class AuthController(
         return NoContent();
     }
 
+    private async Task ConnecterAsync(Utilisateur utilisateur)
+    {
+        var claims = new List<Claim>
+        {
+            new(ClaimTypes.NameIdentifier, utilisateur.Id.ToString()),
+            new(ClaimTypes.Name, $"{utilisateur.Prenom} {utilisateur.Nom}"),
+            new(ClaimTypes.Email, utilisateur.Email),
+            new(ClaimTypes.Role, utilisateur.Role.ToString()),
+            new(AuthentificationCampusGo.ClaimMatricule, utilisateur.Matricule),
+            new(AuthentificationCampusGo.ClaimVersionSession, utilisateur.VersionSession.ToString())
+        };
+        var principal = new ClaimsPrincipal(
+            new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme));
+
+        await HttpContext.SignInAsync(
+            CookieAuthenticationDefaults.AuthenticationScheme,
+            principal,
+            new AuthenticationProperties { IsPersistent = false });
+    }
+
+    private int IdUtilisateurConnecte =>
+        int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+
     private UnauthorizedObjectResult IdentifiantsInvalides() =>
         Unauthorized(new ProblemDetails
         {
             Status = StatusCodes.Status401Unauthorized,
             Title = "Identifiants invalides",
             Detail = "L'identifiant ou le mot de passe est incorrect."
+        });
+
+    private ConflictObjectResult EmailDejaUtilise() =>
+        Conflict(new ProblemDetails
+        {
+            Status = StatusCodes.Status409Conflict,
+            Title = "Email déjà utilisé",
+            Detail = "Un compte existe déjà avec cet email."
         });
 }
