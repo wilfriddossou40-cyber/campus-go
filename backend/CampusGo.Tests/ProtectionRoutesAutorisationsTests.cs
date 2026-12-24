@@ -105,11 +105,15 @@ public sealed class ProtectionRoutesAutorisationsTests : IDisposable
     {
         ["titre"] = titre,
         ["description"] = "Une sortie détente",
+        ["typeSortie"] = "Randonnée",
         ["lieu"] = "Parc national",
-        ["dateSortie"] = DateTime.UtcNow.AddDays(10),
-        ["dateLimiteReservation"] = DateTime.UtcNow.AddDays(5),
+        ["dateSortie"] = DateTime.SpecifyKind(DateTime.UtcNow.Date.AddDays(10), DateTimeKind.Utc),
+        ["heureDebut"] = new TimeOnly(9, 0),
+        ["heureFin"] = new TimeOnly(17, 0),
         ["nombrePlaces"] = 30,
-        ["prix"] = 2500m
+        ["publicConcerne"] = "Étudiants",
+        ["prix"] = 2500m,
+        ["dateLimiteReservation"] = DateTime.UtcNow.AddDays(5)
     };
 
     private static async Task<int> CreerSortieAsync(HttpClient organisateur, string titre = "Randonnée au parc")
