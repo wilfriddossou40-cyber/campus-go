@@ -37,21 +37,45 @@ public partial class _20261223210634_AjoutDetailsSortie : Migration
             type: "time without time zone",
             nullable: true);
 
-        migrationBuilder.AddColumn<string>(
-            name: "PublicConcerne",
-            table: "Sorties",
-            type: "character varying(150)",
-            maxLength: 150,
-            nullable: false,
-            defaultValue: "Non renseigné");
+        migrationBuilder.Sql(
+            """
+            DO $$
+            BEGIN
+                IF NOT EXISTS (
+                    SELECT 1 FROM information_schema.columns
+                    WHERE table_schema = current_schema()
+                      AND table_name = 'Sorties' AND column_name = 'PublicConcerne'
+                ) THEN
+                    ALTER TABLE "Sorties"
+                        ADD COLUMN "PublicConcerne" character varying(150);
+                END IF;
 
-        migrationBuilder.AddColumn<string>(
-            name: "TypeSortie",
-            table: "Sorties",
-            type: "character varying(100)",
-            maxLength: 100,
-            nullable: false,
-            defaultValue: "Non renseigné");
+                UPDATE "Sorties"
+                SET "PublicConcerne" = 'Non renseigné'
+                WHERE "PublicConcerne" IS NULL OR btrim("PublicConcerne") = '';
+
+                ALTER TABLE "Sorties"
+                    ALTER COLUMN "PublicConcerne" TYPE character varying(150),
+                    ALTER COLUMN "PublicConcerne" SET NOT NULL;
+
+                IF NOT EXISTS (
+                    SELECT 1 FROM information_schema.columns
+                    WHERE table_schema = current_schema()
+                      AND table_name = 'Sorties' AND column_name = 'TypeSortie'
+                ) THEN
+                    ALTER TABLE "Sorties"
+                        ADD COLUMN "TypeSortie" character varying(100);
+                END IF;
+
+                UPDATE "Sorties"
+                SET "TypeSortie" = 'Non renseigné'
+                WHERE "TypeSortie" IS NULL OR btrim("TypeSortie") = '';
+
+                ALTER TABLE "Sorties"
+                    ALTER COLUMN "TypeSortie" TYPE character varying(100),
+                    ALTER COLUMN "TypeSortie" SET NOT NULL;
+            END $$;
+            """);
     }
 
     /// <inheritdoc />

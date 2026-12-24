@@ -339,6 +339,61 @@ public sealed class ProtectionRoutesAutorisationsTests : IDisposable
     }
 
     [Fact]
+    public async Task CreationSortie_DatesIncoherentes_Retourne400()
+    {
+        var (_, organisateur) = await OrganisateurConnecteAsync("organisateur@example.com", "ORG-2026-001");
+        var requete = RequeteSortie();
+        requete["dateRetour"] = DateTime.UtcNow.AddDays(9);
+
+        var response = await organisateur.PostAsJsonAsync(EndpointSorties, requete);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task ModificationSortie_AvecAncienneRequete_ConserveLesNouveauxChampsOptionnels()
+    {
+        var (_, organisateur) = await OrganisateurConnecteAsync("organisateur@example.com", "ORG-2026-001");
+        var requete = RequeteSortie();
+        requete["type"] = "Pédagogique";
+        requete["publicConcerne"] = "Informatique";
+        requete["dateRetour"] = DateTime.UtcNow.AddDays(11);
+        var creation = await organisateur.PostAsJsonAsync(EndpointSorties, requete);
+        Assert.Equal(HttpStatusCode.Created, creation.StatusCode);
+        using var document = JsonDocument.Parse(await creation.Content.ReadAsStringAsync());
+        var sortieId = document.RootElement.GetProperty("id").GetInt32();
+
+        var modification = await organisateur.PutAsJsonAsync(
+            $"{EndpointSorties}/{sortieId}", RequeteSortie("Sortie modifiée"));
+
+        Assert.Equal(HttpStatusCode.OK, modification.StatusCode);
+        using var updatedDocument = JsonDocument.Parse(await modification.Content.ReadAsStringAsync());
+        Assert.Equal("Pédagogique", updatedDocument.RootElement.GetProperty("type").GetString());
+        Assert.Equal("Informatique", updatedDocument.RootElement.GetProperty("publicConcerne").GetString());
+        Assert.Equal(
+            DateTimeKind.Utc,
+            updatedDocument.RootElement.GetProperty("dateRetour").GetDateTime().Kind);
+    }
+
+    [Fact]
+    public async Task ModificationSortie_RefuseUnDepartApresLeRetourExistant()
+    {
+        var (_, organisateur) = await OrganisateurConnecteAsync("organisateur@example.com", "ORG-2026-001");
+        var requete = RequeteSortie();
+        requete["dateRetour"] = DateTime.UtcNow.AddDays(11);
+        var creation = await organisateur.PostAsJsonAsync(EndpointSorties, requete);
+        Assert.Equal(HttpStatusCode.Created, creation.StatusCode);
+        using var document = JsonDocument.Parse(await creation.Content.ReadAsStringAsync());
+        var sortieId = document.RootElement.GetProperty("id").GetInt32();
+
+        var modification = RequeteSortie();
+        modification["dateSortie"] = DateTime.UtcNow.AddDays(12);
+        var response = await organisateur.PutAsJsonAsync($"{EndpointSorties}/{sortieId}", modification);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
     public async Task CreationSortie_IgnoreOrganisateurEtStatutFournisParLeClient()
     {
         var (organisateurA, clientA) = await OrganisateurConnecteAsync("org.a@example.com", "ORG-2026-001");

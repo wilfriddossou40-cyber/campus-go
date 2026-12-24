@@ -10,35 +10,46 @@ public partial class _20261222143754_AjoutChampsEtudiant : Migration
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)
     {
-        migrationBuilder.AddColumn<string>(
-            name: "Filiere",
-            table: "Utilisateurs",
-            type: "character varying(100)",
-            maxLength: 100,
-            nullable: false,
-            defaultValue: "");
+        migrationBuilder.Sql(
+            """
+            ALTER TABLE "Utilisateurs"
+                ADD COLUMN IF NOT EXISTS "Matricule" character varying(50),
+                ADD COLUMN IF NOT EXISTS "Filiere" character varying(100),
+                ADD COLUMN IF NOT EXISTS "Niveau" character varying(50);
 
-        migrationBuilder.AddColumn<string>(
-            name: "Matricule",
-            table: "Utilisateurs",
-            type: "character varying(50)",
-            maxLength: 50,
-            nullable: false,
-            defaultValue: "");
+            DO $$
+            BEGIN
+                IF EXISTS (
+                    SELECT 1
+                    FROM "Utilisateurs"
+                    WHERE "Matricule" IS NULL OR btrim("Matricule") = ''
+                       OR "Filiere" IS NULL OR btrim("Filiere") = ''
+                       OR "Niveau" IS NULL OR btrim("Niveau") = ''
+                ) THEN
+                    RAISE EXCEPTION
+                        'Cannot apply AjoutChampsEtudiant: existing users need Matricule, Filiere and Niveau values.';
+                END IF;
 
-        migrationBuilder.AddColumn<string>(
-            name: "Niveau",
-            table: "Utilisateurs",
-            type: "character varying(50)",
-            maxLength: 50,
-            nullable: false,
-            defaultValue: "");
+                IF EXISTS (
+                    SELECT 1 FROM "Utilisateurs"
+                    GROUP BY "Matricule" HAVING count(*) > 1
+                ) THEN
+                    RAISE EXCEPTION
+                        'Cannot apply AjoutChampsEtudiant: duplicate student Matricule values exist.';
+                END IF;
+            END $$;
 
-        migrationBuilder.CreateIndex(
-            name: "IX_Utilisateurs_Matricule",
-            table: "Utilisateurs",
-            column: "Matricule",
-            unique: true);
+            ALTER TABLE "Utilisateurs"
+                ALTER COLUMN "Matricule" TYPE character varying(50),
+                ALTER COLUMN "Filiere" TYPE character varying(100),
+                ALTER COLUMN "Niveau" TYPE character varying(50),
+                ALTER COLUMN "Matricule" SET NOT NULL,
+                ALTER COLUMN "Filiere" SET NOT NULL,
+                ALTER COLUMN "Niveau" SET NOT NULL;
+
+            CREATE UNIQUE INDEX IF NOT EXISTS "IX_Utilisateurs_Matricule"
+                ON "Utilisateurs" ("Matricule");
+            """);
     }
 
     /// <inheritdoc />

@@ -324,9 +324,11 @@ public sealed class SortiesController(CampusGoDbContext db) : ControllerBase
         sortie.Description = request.Description.Trim();
         sortie.TypeSortie = request.TypeSortie.Trim();
         sortie.Lieu = request.Lieu.Trim();
+        sortie.Type = request.Type?.Trim();
         sortie.DateSortie = Sortie.NormaliserDateUtc(request.DateSortie!.Value);
         sortie.HeureDebut = request.HeureDebut!.Value;
         sortie.HeureFin = request.HeureFin;
+        sortie.DateRetour = request.DateRetour;
         sortie.NombrePlaces = request.NombrePlaces;
         sortie.PublicConcerne = request.PublicConcerne.Trim();
         sortie.Prix = request.Prix;

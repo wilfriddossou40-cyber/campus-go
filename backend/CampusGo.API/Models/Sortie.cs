@@ -9,9 +9,11 @@ public class Sortie
     public string Description { get; set; } = null!;
     public string TypeSortie { get; set; } = null!;
     public string Lieu { get; set; } = null!;
+    public string? Type { get; set; }
     public DateTime DateSortie { get; set; }
     public TimeOnly HeureDebut { get; set; }
     public TimeOnly? HeureFin { get; set; }
+    public DateTime? DateRetour { get; set; }
     public DateTime DateLimiteReservation { get; set; }
     public int NombrePlaces { get; set; }
     public string PublicConcerne { get; set; } = null!;

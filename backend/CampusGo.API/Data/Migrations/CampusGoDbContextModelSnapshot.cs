@@ -27,6 +27,42 @@ partial class CampusGoDbContextModelSnapshot : ModelSnapshot
 
         NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+        modelBuilder.Entity("CampusGo.API.Models.Notification", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<string>("Contenu")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<DateTime>("DateCreation")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<DateTime?>("DateEnvoi")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<int>("DestinataireId")
+                    .HasColumnType("integer");
+
+                b.Property<int>("EtatEnvoi")
+                    .HasColumnType("integer");
+
+                b.Property<int>("Type")
+                    .HasColumnType("integer");
+
+                b.HasKey("Id");
+
+                b.HasIndex("DestinataireId", "DateCreation");
+
+                b.HasIndex("EtatEnvoi", "DateCreation");
+
+                b.ToTable("Notifications");
+            });
+
         modelBuilder.Entity("CampusGo.API.Models.Paiement", b =>
             {
                 var id = b.Property<int>("Id")
@@ -71,6 +107,10 @@ partial class CampusGoDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("ReservationId")
                     .IsUnique();
 
+                b.HasIndex("IdentifiantTransaction")
+                    .IsUnique()
+                    .HasFilter("\"IdentifiantTransaction\" IS NOT NULL");
+
                 b.ToTable("Paiements");
             });
 
@@ -82,10 +122,21 @@ partial class CampusGoDbContextModelSnapshot : ModelSnapshot
 
                 NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
 
+                b.Property<string>("CodeReservation")
+                    .IsRequired()
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)");
+
                 b.Property<DateTime>("DateReservation")
                     .HasColumnType("timestamp with time zone");
 
                 b.Property<int>("EtudiantId")
+                    .HasColumnType("integer");
+
+                b.Property<int?>("Presence")
+                    .HasColumnType("integer");
+
+                b.Property<int?>("RangListeAttente")
                     .HasColumnType("integer");
 
                 b.Property<int>("SortieId")
@@ -96,10 +147,17 @@ partial class CampusGoDbContextModelSnapshot : ModelSnapshot
 
                 b.HasKey("Id");
 
-                b.HasIndex("SortieId");
+                b.HasIndex("CodeReservation")
+                    .IsUnique();
 
                 b.HasIndex("EtudiantId", "SortieId")
                     .IsUnique();
+
+                b.HasIndex("SortieId", "Statut");
+
+                b.HasIndex("SortieId", "RangListeAttente")
+                    .IsUnique()
+                    .HasFilter("\"RangListeAttente\" IS NOT NULL");
 
                 b.ToTable("Reservations");
             });
@@ -116,6 +174,9 @@ partial class CampusGoDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("timestamp with time zone");
 
                 b.Property<DateTime>("DateLimiteReservation")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<DateTime?>("DateRetour")
                     .HasColumnType("timestamp with time zone");
 
                 b.Property<DateTime?>("DateModification")
@@ -164,6 +225,12 @@ partial class CampusGoDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<string>("TypeSortie")
                     .IsRequired()
+                b.Property<string>("Type")
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)");
+
+                b.Property<string>("TypeSortie")
+                    .IsRequired()
                     .HasMaxLength(100)
                     .HasColumnType("character varying(100)");
 
@@ -171,7 +238,18 @@ partial class CampusGoDbContextModelSnapshot : ModelSnapshot
 
                 b.HasIndex("OrganisateurId");
 
-                b.ToTable("Sorties");
+                b.HasIndex("Statut", "DateSortie");
+
+                b.ToTable("Sorties", t =>
+                    {
+                        t.HasCheckConstraint("CK_Sorties_DateLimiteReservation", "\"DateLimiteReservation\" <= \"DateSortie\"");
+
+                        t.HasCheckConstraint("CK_Sorties_DateRetour", "\"DateRetour\" IS NULL OR \"DateRetour\" > \"DateSortie\"");
+
+                        t.HasCheckConstraint("CK_Sorties_NombrePlaces", "\"NombrePlaces\" > 0");
+
+                        t.HasCheckConstraint("CK_Sorties_Prix", "\"Prix\" >= 0");
+                    });
             });
 
         modelBuilder.Entity("CampusGo.API.Models.Utilisateur", b =>
@@ -234,6 +312,17 @@ partial class CampusGoDbContextModelSnapshot : ModelSnapshot
                     .IsUnique();
 
                 b.ToTable("Utilisateurs");
+            });
+
+        modelBuilder.Entity("CampusGo.API.Models.Notification", b =>
+            {
+                b.HasOne("CampusGo.API.Models.Utilisateur", "Destinataire")
+                    .WithMany()
+                    .HasForeignKey("DestinataireId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.Navigation("Destinataire");
             });
 
         modelBuilder.Entity("CampusGo.API.Models.Paiement", b =>
