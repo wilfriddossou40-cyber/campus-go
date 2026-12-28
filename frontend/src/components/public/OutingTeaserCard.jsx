@@ -2,6 +2,7 @@ import { format, parseISO } from 'date-fns'
 import { fr } from 'date-fns/locale'
 import { CalendarDays, MapPin, MoveUpRight } from 'lucide-react'
 import { motion, useReducedMotion } from 'motion/react'
+import Link from '@/routes/Link.jsx'
 
 const categoryStyles = {
   'Visite académique': 'bg-campus-teal-50 text-campus-teal-800',
@@ -67,8 +68,8 @@ export default function OutingTeaserCard({ outing }) {
             />
             {outing.destination}
           </span>
-          <a
-            href="/sorties"
+          <Link
+            to="/sorties"
             aria-label={`Découvrir ${outing.title}`}
             className="group/link inline-flex min-h-10 items-center gap-2 rounded-full text-sm font-semibold text-campus-navy-950 transition-colors hover:text-campus-teal-700 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-campus-teal-700 motion-reduce:transition-none"
           >
@@ -76,7 +77,7 @@ export default function OutingTeaserCard({ outing }) {
             <span className="grid size-8 place-items-center rounded-full border border-campus-slate-200 transition-[border-color,background-color,transform] group-hover/link:translate-x-0.5 group-hover/link:border-campus-teal-500 group-hover/link:bg-campus-teal-50 motion-reduce:transform-none motion-reduce:transition-none">
               <MoveUpRight aria-hidden="true" size={15} />
             </span>
-          </a>
+          </Link>
         </div>
       </div>
     </motion.article>

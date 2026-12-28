@@ -50,6 +50,7 @@ public class CampusGoDbContext(DbContextOptions<CampusGoDbContext> options) : Db
             entity.Property(sortie => sortie.OrganisateurId).IsRequired();
             entity.Property(sortie => sortie.DateCreation).IsRequired();
             entity.Property(sortie => sortie.DateModification);
+            entity.Property(sortie => sortie.ImageCouverture).HasMaxLength(300);
             entity.HasIndex(sortie => new { sortie.Statut, sortie.DateSortie });
             entity.ToTable(table =>
             {

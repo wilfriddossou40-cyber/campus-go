@@ -1,5 +1,6 @@
 import CampusGoBrand from '@/components/common/CampusGoBrand.jsx'
 import { publicNavigationLinks } from '@/components/navigation/publicNavigation.js'
+import Link from '@/routes/Link.jsx'
 
 export default function PublicFooter() {
   return (
@@ -27,12 +28,12 @@ export default function PublicFooter() {
                 {link.label}
               </a>
             ))}
-            <a
-              href="/connexion"
+            <Link
+              to="/connexion"
               className="w-fit rounded-sm text-slate-300 transition-[color,transform] hover:translate-x-0.5 hover:text-campus-teal-500 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-campus-teal-500 motion-reduce:transform-none motion-reduce:transition-none"
             >
               Connexion
-            </a>
+            </Link>
           </nav>
         </div>
 

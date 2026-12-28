@@ -7,6 +7,7 @@
   --color-campus-navy-900: #183653;
   --color-campus-teal-700: #0f766e;
   --color-campus-teal-500: #14b8a6;
+  --color-campus-teal-400: #2dd4bf;
   --color-campus-teal-50: #f0fdfa;
   --color-campus-slate-50: #f8fafc;
   --color-campus-slate-200: #e2e8f0;
@@ -91,18 +92,19 @@
 }
 
 body {
-  min-width: 320px;
   min-height: 100vh;
   margin: 0;
   background: var(--background);
   color: var(--foreground);
 }
 
-button,
-input,
-textarea,
-select {
-  font: inherit;
+@layer base {
+  button,
+  input,
+  textarea,
+  select {
+    font: inherit;
+  }
 }
 
 #root {

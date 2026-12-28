@@ -20,7 +20,8 @@ public sealed record SortieResponse(
     StatutSortie Statut,
     int OrganisateurId,
     DateTime DateCreation,
-    DateTime? DateModification)
+    DateTime? DateModification,
+    string? ImageCouverture)
 {
     public static SortieResponse Depuis(Sortie sortie) => new(
         sortie.Id,
@@ -40,5 +41,6 @@ public sealed record SortieResponse(
         sortie.Statut,
         sortie.OrganisateurId,
         sortie.DateCreation,
-        sortie.DateModification);
+        sortie.DateModification,
+        sortie.ImageCouverture);
 }

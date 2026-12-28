@@ -2,8 +2,11 @@ using System.Text.Json.Serialization;
 using CampusGo.API.Authentication;
 using CampusGo.API.Data;
 using CampusGo.API.Models;
+using CampusGo.API.Services;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.FileProviders;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -13,6 +16,7 @@ builder.Services.AddOpenApi();
 builder.Services.AddControllers().AddJsonOptions(options =>
     options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.Services.AddScoped<IPasswordHasher<Utilisateur>, PasswordHasher<Utilisateur>>();
+builder.Services.AddSingleton<IStockageImagesSorties, StockageImagesSorties>();
 builder.Services.AddAuthentificationCampusGo();
 
 var connectionString = builder.Configuration.GetConnectionString("CampusGoConnection")
@@ -23,6 +27,9 @@ builder.Services.AddDbContext<CampusGoDbContext>(options =>
 
 var app = builder.Build();
 
+var stockageImages = app.Services.GetRequiredService<IStockageImagesSorties>();
+stockageImages.PreparerDossier();
+
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {
@@ -30,6 +37,12 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+app.UseStaticFiles();
+app.UseStaticFiles(new StaticFileOptions
+{
+    FileProvider = new PhysicalFileProvider(stockageImages.DossierRacine),
+    RequestPath = StockageImagesSorties.PrefixePublic.TrimEnd('/')
+});
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();

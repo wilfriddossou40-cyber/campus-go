@@ -16,7 +16,7 @@ partial class CampusGoDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261223210634_AjoutDetailsSortie";
+    public override string LastMigrationId => "20261228225827_AjoutImageCouvertureSortie";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -104,12 +104,12 @@ partial class CampusGoDbContextModelSnapshot : ModelSnapshot
 
                 b.HasKey("Id");
 
-                b.HasIndex("ReservationId")
-                    .IsUnique();
-
                 b.HasIndex("IdentifiantTransaction")
                     .IsUnique()
                     .HasFilter("\"IdentifiantTransaction\" IS NOT NULL");
+
+                b.HasIndex("ReservationId")
+                    .IsUnique();
 
                 b.ToTable("Paiements");
             });
@@ -153,11 +153,11 @@ partial class CampusGoDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("EtudiantId", "SortieId")
                     .IsUnique();
 
-                b.HasIndex("SortieId", "Statut");
-
                 b.HasIndex("SortieId", "RangListeAttente")
                     .IsUnique()
                     .HasFilter("\"RangListeAttente\" IS NOT NULL");
+
+                b.HasIndex("SortieId", "Statut");
 
                 b.ToTable("Reservations");
             });
@@ -176,10 +176,10 @@ partial class CampusGoDbContextModelSnapshot : ModelSnapshot
                 b.Property<DateTime>("DateLimiteReservation")
                     .HasColumnType("timestamp with time zone");
 
-                b.Property<DateTime?>("DateRetour")
+                b.Property<DateTime?>("DateModification")
                     .HasColumnType("timestamp with time zone");
 
-                b.Property<DateTime?>("DateModification")
+                b.Property<DateTime?>("DateRetour")
                     .HasColumnType("timestamp with time zone");
 
                 b.Property<DateTime>("DateSortie")
@@ -194,6 +194,10 @@ partial class CampusGoDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<TimeOnly?>("HeureFin")
                     .HasColumnType("time without time zone");
+
+                b.Property<string>("ImageCouverture")
+                    .HasMaxLength(300)
+                    .HasColumnType("character varying(300)");
 
                 b.Property<string>("Lieu")
                     .IsRequired()
@@ -223,8 +227,6 @@ partial class CampusGoDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(150)
                     .HasColumnType("character varying(150)");
 
-                b.Property<string>("TypeSortie")
-                    .IsRequired();
                 b.Property<string>("Type")
                     .HasMaxLength(100)
                     .HasColumnType("character varying(100)");

@@ -18,7 +18,8 @@ public sealed record SortiePubliqueResponse(
     int ReservationsConfirmees,
     StatutSortie Statut,
     string OrganisateurNom,
-    string OrganisateurPrenom)
+    string OrganisateurPrenom,
+    string? ImageCouverture)
 {
     // Une sortie marquée Complete n'a plus de place, même si le comptage des réservations est inférieur à la capacité.
     public int PlacesDisponibles => Statut == StatutSortie.Complete

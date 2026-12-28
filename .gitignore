@@ -29,3 +29,6 @@ obj/
 .vs/
 *.user
 *.sln.docstates
+
+# Fichiers importés par les utilisateurs
+backend/CampusGo.API/wwwroot/uploads/

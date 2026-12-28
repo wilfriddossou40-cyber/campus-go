@@ -3,6 +3,7 @@ using System.Security.Claims;
 using CampusGo.API.Data;
 using CampusGo.API.Dtos;
 using CampusGo.API.Models;
+using CampusGo.API.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -12,7 +13,9 @@ namespace CampusGo.API.Controllers;
 [ApiController]
 [Route("api/sorties")]
 [Authorize(Roles = nameof(RoleUtilisateur.Organisateur))]
-public sealed class SortiesController(CampusGoDbContext db) : ControllerBase
+public sealed class SortiesController(
+    CampusGoDbContext db,
+    IStockageImagesSorties stockageImages) : ControllerBase
 {
     // Projection unique partagée par la liste et le détail : une seule requête, sans chargement des entités.
     private static readonly Expression<Func<Sortie, SortiePubliqueResponse>> ProjectionPublique =
@@ -32,7 +35,8 @@ public sealed class SortiesController(CampusGoDbContext db) : ControllerBase
             sortie.Reservations.Count(reservation => reservation.Statut == StatutReservation.Confirmee),
             sortie.Statut,
             sortie.Organisateur.Nom,
-            sortie.Organisateur.Prenom);
+            sortie.Organisateur.Prenom,
+            sortie.ImageCouverture);
 
     [HttpGet]
     [AllowAnonymous]
@@ -157,6 +161,104 @@ public sealed class SortiesController(CampusGoDbContext db) : ControllerBase
         return Ok(SortieResponse.Depuis(sortie));
     }
 
+    [HttpPut("{id:int}/image-couverture")]
+    [ProducesResponseType(typeof(SortieResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> ImporterImageCouverture(
+        int id,
+        IFormFile? fichier,
+        CancellationToken cancellationToken)
+    {
+        var sortie = await db.Sorties.FindAsync([id], cancellationToken);
+        if (sortie is null)
+        {
+            return NotFound();
+        }
+
+        if (sortie.OrganisateurId != IdUtilisateurConnecte)
+        {
+            return Forbid();
+        }
+
+        if (sortie.Statut is not (StatutSortie.Brouillon or StatutSortie.Publiee))
+        {
+            return Conflit(
+                "Import d’image impossible",
+                "Seules les sorties au statut Brouillon ou Publiee peuvent avoir une image de couverture modifiée.");
+        }
+
+        var resultat = await stockageImages.EnregistrerAsync(fichier, cancellationToken);
+        if (!resultat.Succes)
+        {
+            ModelState.AddModelError("fichier", resultat.Erreur!);
+            return ValidationProblem(ModelState);
+        }
+
+        var ancienneImage = sortie.ImageCouverture;
+        sortie.ImageCouverture = resultat.CheminPublic;
+        sortie.DateModification = DateTime.UtcNow;
+        try
+        {
+            await db.SaveChangesAsync(cancellationToken);
+        }
+        catch
+        {
+            await stockageImages.SupprimerAsync(resultat.CheminPublic);
+            throw;
+        }
+
+        if (!string.IsNullOrWhiteSpace(ancienneImage))
+        {
+            await stockageImages.SupprimerAsync(ancienneImage);
+        }
+
+        return Ok(SortieResponse.Depuis(sortie));
+    }
+
+    [HttpDelete("{id:int}/image-couverture")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> SupprimerImageCouverture(int id)
+    {
+        var sortie = await db.Sorties.FindAsync(id);
+        if (sortie is null)
+        {
+            return NotFound();
+        }
+
+        if (sortie.OrganisateurId != IdUtilisateurConnecte)
+        {
+            return Forbid();
+        }
+
+        if (sortie.Statut is not (StatutSortie.Brouillon or StatutSortie.Publiee))
+        {
+            return Conflit(
+                "Suppression d’image impossible",
+                "Seules les sorties au statut Brouillon ou Publiee peuvent avoir une image de couverture modifiée.");
+        }
+
+        var ancienneImage = sortie.ImageCouverture;
+        if (string.IsNullOrWhiteSpace(ancienneImage))
+        {
+            return NoContent();
+        }
+
+        sortie.ImageCouverture = null;
+        sortie.DateModification = DateTime.UtcNow;
+        await db.SaveChangesAsync();
+        await stockageImages.SupprimerAsync(ancienneImage);
+
+        return NoContent();
+    }
+
     [HttpDelete("{id:int}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
@@ -190,8 +292,10 @@ public sealed class SortiesController(CampusGoDbContext db) : ControllerBase
                 "Une sortie avec des réservations ne peut pas être supprimée.");
         }
 
+        var imageCouverture = sortie.ImageCouverture;
         db.Sorties.Remove(sortie);
         await db.SaveChangesAsync();
+        await stockageImages.SupprimerAsync(imageCouverture);
 
         return NoContent();
     }

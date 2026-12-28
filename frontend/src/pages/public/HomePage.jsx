@@ -7,6 +7,7 @@ import PublicFooter from '@/components/navigation/PublicFooter.jsx'
 import PublicNavbar from '@/components/navigation/PublicNavbar.jsx'
 import OutingTeaserCard from '@/components/public/OutingTeaserCard.jsx'
 import { homeDemoOutings } from '@/pages/public/homeDemoData.js'
+import Link from '@/routes/Link.jsx'
 import heroImage from '../../../../maquette/public/acceuilp.png'
 
 const hiddenReveal = { opacity: 0, y: 18 }
@@ -199,15 +200,15 @@ function UpcomingOutingsSection() {
                 Des visites, conférences et voyages d’étude pour découvrir le
                 monde professionnel autrement.
               </p>
-              <a
-                href="/sorties"
+              <Link
+                to="/sorties"
                 className="group inline-flex min-h-12 w-fit items-center gap-4 text-sm font-semibold text-campus-navy-950 transition-colors hover:text-campus-teal-700 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-campus-teal-700 motion-reduce:transition-none"
               >
                 <span>Toutes les sorties</span>
                 <span className="grid size-10 place-items-center rounded-full bg-campus-teal-500 text-campus-navy-950 transition-[background-color,transform] group-hover:translate-x-1 group-hover:bg-campus-teal-400 motion-reduce:transform-none motion-reduce:transition-none">
                   <ArrowRight aria-hidden="true" size={17} />
                 </span>
-              </a>
+              </Link>
             </div>
           </div>
         </ScrollReveal>

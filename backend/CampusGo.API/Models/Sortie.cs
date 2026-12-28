@@ -22,6 +22,7 @@ public class Sortie
     public int OrganisateurId { get; set; }
     public DateTime DateCreation { get; set; }
     public DateTime? DateModification { get; set; }
+    public string? ImageCouverture { get; set; }
     public Utilisateur Organisateur { get; set; } = null!;
     public ICollection<Reservation> Reservations { get; set; } = new List<Reservation>();
 

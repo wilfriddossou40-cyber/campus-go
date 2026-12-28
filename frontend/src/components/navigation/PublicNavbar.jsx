@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import CampusGoBrand from '@/components/common/CampusGoBrand.jsx'
 import { publicNavigationLinks } from '@/components/navigation/publicNavigation.js'
+import Link from '@/routes/Link.jsx'
 
 const desktopLinkClasses =
   'rounded-sm border-b border-transparent py-2 text-sm font-semibold tracking-[0.01em] text-slate-300 transition-colors hover:border-campus-teal-500 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-campus-teal-500 motion-reduce:transition-none'
@@ -41,18 +42,18 @@ export default function PublicNavbar() {
         </nav>
 
         <div className="hidden items-center gap-8 md:flex">
-          <a
-            href="/connexion"
+          <Link
+            to="/connexion"
             className="rounded-sm py-2 text-sm font-semibold text-white transition-colors hover:text-campus-teal-300 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-campus-teal-500 motion-reduce:transition-none"
           >
             Connexion
-          </a>
-          <a
-            href="/inscription"
+          </Link>
+          <Link
+            to="/inscription"
             className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-campus-teal-500 px-5 text-sm font-semibold text-campus-navy-950 transition-[background-color,transform] hover:-translate-y-0.5 hover:bg-campus-teal-300 active:translate-y-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white motion-reduce:transform-none motion-reduce:transition-none"
           >
             Rejoindre le campus
-          </a>
+          </Link>
         </div>
 
         <button
@@ -86,20 +87,20 @@ export default function PublicNavbar() {
               <PublicNavLinks onNavigate={closeMenu} />
             </nav>
             <div className="mt-5 grid grid-cols-2 gap-3">
-              <a
-                href="/connexion"
+              <Link
+                to="/connexion"
                 onClick={closeMenu}
                 className="inline-flex min-h-11 items-center justify-center rounded-full border border-white/30 px-4 text-sm font-medium text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-campus-teal-500"
               >
                 Connexion
-              </a>
-              <a
-                href="/inscription"
+              </Link>
+              <Link
+                to="/inscription"
                 onClick={closeMenu}
                 className="inline-flex min-h-11 items-center justify-center rounded-full bg-campus-teal-500 px-4 text-sm font-semibold text-campus-navy-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
               >
                 S’inscrire
-              </a>
+              </Link>
             </div>
           </motion.div>
         )}
