@@ -7,6 +7,7 @@ import { feedbackMessages, notifyAfterNavigation, notifyError } from '@/lib/feed
 const studentLinks = [
   { label: 'Découvrir les sorties', href: '/sorties' },
   { label: 'Mes réservations', href: '/reservations' },
+  { label: 'Mes tickets', href: '/tickets' },
   { label: 'Mes paiements', href: '/paiements' },
 ]
 

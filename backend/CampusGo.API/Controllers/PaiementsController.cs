@@ -18,6 +18,7 @@ namespace CampusGo.API.Controllers;
 public sealed class PaiementsController(
     CampusGoDbContext db,
     FedaPayService fedaPay,
+    TicketService ticketService,
     IOptions<FedaPayOptions> options,
     IWebHostEnvironment environment) : ControllerBase
 {
@@ -99,7 +100,14 @@ public sealed class PaiementsController(
         try
         {
             if (paiement.Statut == StatutPaiement.Reussi)
+            {
+                if (reservation.Statut == StatutReservation.Confirmee)
+                {
+                    await ticketService.CreerTicketAsync(reservation.Id, cancellationToken);
+                    await db.SaveChangesAsync(cancellationToken);
+                }
                 return Ok(new PaiementCheckoutResponse(paiement.Id, UrlRetour(paiement.Id, frontendBaseUrl)));
+            }
 
             if (string.IsNullOrWhiteSpace(paiement.IdentifiantTransaction))
             {
@@ -122,6 +130,7 @@ public sealed class PaiementsController(
                     reservation.Statut = StatutReservation.Confirmee;
                     await db.SaveChangesAsync(cancellationToken);
                     await ActualiserStatutSortieAsync(reservation.Sortie, cancellationToken);
+                    await ticketService.CreerTicketAsync(reservation.Id, cancellationToken);
                     await db.SaveChangesAsync(cancellationToken);
                     return Ok(new PaiementCheckoutResponse(paiement.Id, UrlRetour(paiement.Id, frontendBaseUrl)));
                 }
@@ -190,6 +199,11 @@ public sealed class PaiementsController(
 
             await db.SaveChangesAsync(cancellationToken);
             await ActualiserStatutSortieAsync(paiement.Reservation.Sortie, cancellationToken);
+            if (paiement.Statut == StatutPaiement.Reussi
+                && paiement.Reservation.Statut == StatutReservation.Confirmee)
+            {
+                await ticketService.CreerTicketAsync(paiement.Reservation.Id, cancellationToken);
+            }
             await db.SaveChangesAsync(cancellationToken);
             return Ok(new PaiementVerifieResponse(
                 paiement.Id,

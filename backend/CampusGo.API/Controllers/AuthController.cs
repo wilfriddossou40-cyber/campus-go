@@ -84,6 +84,12 @@ public sealed class AuthController(
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
     public async Task<IActionResult> ModifierProfil(ModificationProfilRequest request)
     {
+        var filiere = CatalogueEtudiant.NormaliserFiliere(request.Filiere);
+        var niveau = CatalogueEtudiant.NormaliserNiveau(request.Niveau);
+        if (filiere is null) ModelState.AddModelError(nameof(request.Filiere), "Choisissez une filière dans la liste proposée.");
+        if (niveau is null) ModelState.AddModelError(nameof(request.Niveau), "Choisissez un niveau dans la liste proposée.");
+        if (!ModelState.IsValid) return ValidationProblem(ModelState);
+
         var utilisateur = await db.Utilisateurs.FindAsync(IdUtilisateurConnecte);
         if (utilisateur is null)
         {
@@ -101,8 +107,8 @@ public sealed class AuthController(
         utilisateur.Nom = request.Nom.Trim();
         utilisateur.Prenom = request.Prenom.Trim();
         utilisateur.Email = email;
-        utilisateur.Filiere = request.Filiere.Trim();
-        utilisateur.Niveau = request.Niveau.Trim();
+        utilisateur.Filiere = filiere!;
+        utilisateur.Niveau = niveau!;
 
         try
         {

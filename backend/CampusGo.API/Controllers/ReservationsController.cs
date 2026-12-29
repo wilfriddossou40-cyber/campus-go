@@ -3,6 +3,7 @@ using System.Data;
 using CampusGo.API.Data;
 using CampusGo.API.Dtos;
 using CampusGo.API.Models;
+using CampusGo.API.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -14,7 +15,7 @@ namespace CampusGo.API.Controllers;
 [ApiController]
 [Route("api/reservations")]
 [Authorize(Roles = nameof(RoleUtilisateur.Etudiant))]
-public sealed class ReservationsController(CampusGoDbContext db) : ControllerBase
+public sealed class ReservationsController(CampusGoDbContext db, TicketService ticketService) : ControllerBase
 {
     [HttpPost]
     [ProducesResponseType(typeof(ReservationResponse), StatusCodes.Status201Created)]
@@ -81,7 +82,6 @@ public sealed class ReservationsController(CampusGoDbContext db) : ControllerBas
             ? StatutReservation.Confirmee
             : StatutReservation.EnAttentePaiement;
         reservation.RangListeAttente = null;
-        reservation.Presence = null;
 
         if (sortie.Prix > 0)
         {
@@ -113,6 +113,11 @@ public sealed class ReservationsController(CampusGoDbContext db) : ControllerBas
         try
         {
             await db.SaveChangesAsync();
+            if (sortie.Prix == 0)
+            {
+                await ticketService.CreerTicketAsync(reservation.Id);
+                await db.SaveChangesAsync();
+            }
             if (transaction is not null)
             {
                 await transaction.CommitAsync();

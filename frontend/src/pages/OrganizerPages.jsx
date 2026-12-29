@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { ArrowLeft, ArrowRight, Ban, CalendarDays, Check, ClipboardList, Clock3, MapPin, Pencil, Plus, Search, Send, Trash2, Users, Wallet, X } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Ban, CalendarDays, ClipboardList, Clock3, Download, LogOut, MapPin, Pencil, Plus, Search, Send, Trash2, Users, Wallet } from 'lucide-react'
 import { format, parseISO } from 'date-fns'
 import { fr } from 'date-fns/locale'
 import CampusGoBrand from '@/components/common/CampusGoBrand.jsx'
@@ -7,6 +7,7 @@ import ConfirmDialog from '@/components/common/ConfirmDialog.jsx'
 import FormErrorSummary from '@/components/common/FormErrorSummary.jsx'
 import { api } from '@/lib/api.js'
 import { feedbackMessages, fieldErrorsFor, messageForError, notifyAfterNavigation, notifyError, notifySuccess } from '@/lib/feedback.js'
+import { formatTicketNumber } from '@/lib/ticketFormat.js'
 
 const primaryButton = 'inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-campus-teal-500 px-5 text-sm font-semibold text-campus-navy-950 transition hover:-translate-y-0.5 hover:bg-campus-teal-300 disabled:cursor-wait disabled:opacity-60'
 const secondaryButton = 'inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-campus-slate-200 bg-white px-5 text-sm font-semibold text-campus-navy-950 transition hover:border-campus-teal-500 hover:bg-campus-teal-50 disabled:opacity-60'
@@ -34,6 +35,8 @@ function OrganizerLayout({ children, active = 'dashboard' }) {
   const [user, setUser] = useState(null)
   const [authReady, setAuthReady] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
+  const initials = user ? `${user.prenom?.[0] ?? ''}${user.nom?.[0] ?? ''}`.toUpperCase() : ''
+  const displayName = user ? `${user.nom} ${user.prenom}`.trim() : 'Espace organisateur'
   useEffect(() => {
     api.get('/auth/moi').then((currentUser) => {
       if (currentUser.role !== 'Organisateur') window.location.assign('/reservations')
@@ -54,19 +57,27 @@ function OrganizerLayout({ children, active = 'dashboard' }) {
   const links = [
     { id: 'dashboard', label: 'Tableau de bord', href: '/organisateur' },
     { id: 'sorties', label: 'Mes sorties', href: '/organisateur/sorties' },
+    { id: 'tickets', label: 'Tickets', href: '/organisateur/tickets' },
   ]
   return <div className="min-h-screen bg-slate-50 text-campus-navy-950">
     <header className="relative z-20 bg-campus-navy-950 text-white">
       <div className="mx-auto flex min-h-[76px] max-w-7xl items-center justify-between gap-4 px-5 sm:px-8 lg:px-12">
         <CampusGoBrand />
         <nav aria-label="Navigation organisateur" className="hidden items-center gap-9 md:flex">{links.map((link) => <a key={link.id} href={link.href} className={`border-b py-2 text-sm font-semibold transition-colors ${active === link.id ? 'border-campus-teal-500 text-campus-teal-500' : 'border-transparent text-slate-300 hover:text-white'}`}>{link.label}</a>)}</nav>
-        <div className="hidden items-center gap-4 sm:flex"><span className="max-w-48 truncate text-sm font-semibold">{user ? `${user.prenom} ${user.nom}` : 'Espace organisateur'}</span><button type="button" onClick={logout} className="rounded-full border border-white/25 px-4 py-2 text-sm font-semibold text-slate-200 hover:border-campus-teal-500 hover:text-white">Déconnexion</button></div>
+        <div className="hidden items-center gap-3 sm:flex">
+          <div className="inline-flex min-h-11 items-center gap-2.5 rounded-full border border-white/15 bg-white/5 py-1 pl-1.5 pr-3.5 text-white">
+            <span aria-hidden="true" className="grid size-8 shrink-0 place-items-center rounded-full border border-campus-teal-500/40 bg-campus-teal-500/10 text-xs font-semibold text-campus-teal-300">{initials || 'OR'}</span>
+            <span className="max-w-40 truncate text-xs font-semibold">{displayName}</span>
+          </div>
+          <span aria-hidden="true" className="h-6 w-px bg-white/15" />
+          <button type="button" onClick={logout} aria-label="D&eacute;connexion" className="inline-flex min-h-10 items-center gap-2 rounded-full px-2 text-sm font-semibold text-slate-300 transition hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-campus-teal-500"><LogOut aria-hidden="true" size={16} /> D&eacute;connexion</button>
+        </div>
         <button type="button" aria-label="Ouvrir le menu" aria-expanded={menuOpen} onClick={() => setMenuOpen((open) => !open)} className="grid size-11 place-items-center rounded-lg hover:bg-white/10 md:hidden"><span className="text-xl">{menuOpen ? '×' : '☰'}</span></button>
       </div>
       {menuOpen && <nav aria-label="Navigation organisateur mobile" className="border-t border-white/10 px-5 pb-5 pt-2 md:hidden">{links.map((link) => <a key={link.id} href={link.href} className="block border-b border-white/10 py-3 text-sm font-semibold">{link.label}</a>)}<button type="button" onClick={logout} className="pt-4 text-sm font-semibold text-slate-200">Déconnexion</button></nav>}
     </header>
     <main className="mx-auto min-h-[65vh] max-w-7xl px-5 py-10 sm:px-8 sm:py-12 lg:px-12">{authReady ? children : <div className="py-24 text-center text-sm text-slate-500">Chargement de votre espace…</div>}</main>
-    <footer className="bg-campus-navy-950 text-white"><div className="mx-auto flex max-w-7xl flex-col justify-between gap-5 px-5 py-8 text-sm sm:flex-row sm:items-center sm:px-8 lg:px-12"><div><CampusGoBrand /><p className="mt-3 text-xs text-slate-400">Espace organisateur · ISGG Bénin</p></div><nav className="flex gap-6 font-semibold text-slate-300"><a href="/organisateur">Tableau de bord</a><a href="/organisateur/sorties">Mes sorties</a><a href="/">Accueil public</a></nav><p className="text-xs text-slate-400">© {new Date().getFullYear()} CAMPUS GO</p></div></footer>
+    <footer className="bg-campus-navy-950 text-white"><div className="mx-auto flex max-w-7xl flex-col justify-between gap-5 px-5 py-8 text-sm sm:flex-row sm:items-center sm:px-8 lg:px-12"><div><CampusGoBrand /><p className="mt-3 text-xs text-slate-400">Espace organisateur · ISGG Bénin</p></div><nav className="flex flex-wrap gap-x-6 gap-y-3 font-semibold text-slate-300"><a href="/organisateur">Tableau de bord</a><a href="/organisateur/sorties">Mes sorties</a><a href="/organisateur/tickets">Tickets</a><a href="/">Accueil public</a></nav><p className="text-xs text-slate-400">© {new Date().getFullYear()} CAMPUS GO</p></div></footer>
   </div>
 }
 
@@ -80,10 +91,6 @@ function StatusBadge({ status }) {
   }
   const labels = { Brouillon: 'Brouillon', Publiee: 'Publiée', Complete: 'Complète', Annulee: 'Annulée', Terminee: 'Terminée' }
   return <span className={`inline-flex rounded-full px-3 py-1 text-xs font-semibold ${colors[status] ?? colors.Brouillon}`}>{labels[status] ?? status}</span>
-}
-
-function StatCard({ icon: Icon, label, value, accent = false }) {
-  return <article className="flex items-center justify-between rounded-2xl border border-campus-slate-200 bg-white p-5 shadow-[0_8px_24px_rgba(16,38,63,0.04)]"><div><p className="text-sm font-medium text-slate-500">{label}</p><p className={`mt-1 text-4xl font-semibold tracking-tight ${accent ? 'text-campus-teal-700' : 'text-campus-navy-950'}`}>{value}</p></div><span className="grid size-11 place-items-center rounded-full border border-campus-slate-200 bg-slate-50 text-campus-navy-950"><Icon size={19} /></span></article>
 }
 
 function DashboardMetric({ icon: Icon, label, value, caption, dark = false, accent = false }) {
@@ -332,21 +339,23 @@ export function OrganizerOutingsPage() {
 }
 
 export function OrganizerParticipantsPage({ id }) {
+  const [sorties, setSorties] = useState([])
   const [sortie, setSortie] = useState(null)
   const [participants, setParticipants] = useState([])
   const [error, setError] = useState('')
-  const [busyId, setBusyId] = useState(null)
   const [loading, setLoading] = useState(true)
+  const [filiereFiltre, setFiliereFiltre] = useState('')
 
   useEffect(() => {
     let actif = true
     Promise.all([
       api.get('/sorties/mes-sorties'),
       api.get(`/sorties/${id}/participants`),
-    ]).then(([sorties, inscrits]) => {
+    ]).then(([mesSorties, tickets]) => {
       if (!actif) return
-      setSortie(sorties.find((item) => item.id === Number(id)) ?? null)
-      setParticipants(inscrits)
+      setSorties(mesSorties)
+      setSortie(mesSorties.find((item) => item.id === Number(id)) ?? null)
+      setParticipants(tickets)
       setError('')
     }).catch((cause) => {
       if (actif) setError(cause.message)
@@ -356,36 +365,115 @@ export function OrganizerParticipantsPage({ id }) {
     return () => { actif = false }
   }, [id])
 
-  async function marquer(participant, presence) {
-    setBusyId(participant.reservationId)
-    setError('')
-    try {
-      const updated = await api.put(
-        `/sorties/${id}/participants/${participant.reservationId}/presence`,
-        { presence },
-      )
-      setParticipants((current) => current.map((item) =>
-        item.reservationId === updated.reservationId ? updated : item))
-      notifySuccess(presence === 'Present' ? feedbackMessages.presenceSetPresent : feedbackMessages.presenceSetAbsent)
-    } catch (cause) {
-      notifyError(cause)
-    } finally {
-      setBusyId(null)
-    }
-  }
-
-  const confirmes = participants.filter((item) => item.statut === 'Confirmee')
-  const presents = confirmes.filter((item) => item.presence === 'Present').length
-  const absents = confirmes.filter((item) => item.presence === 'Absent').length
-
+  const filieres = [...new Set(participants.map((item) => item.filiere))].sort((a, b) => a.localeCompare(b, 'fr'))
+  const participantsFiltres = filiereFiltre
+    ? participants.filter((item) => item.filiere === filiereFiltre)
+    : participants
   return <OrganizerLayout active="sorties">
     <a href="/organisateur/sorties" className="inline-flex items-center gap-2 text-sm font-semibold text-campus-teal-700"><ArrowLeft size={16} /> Mes sorties</a>
-    <div className="mt-4"><p className="text-xs font-bold uppercase tracking-[0.18em] text-campus-teal-700">Espace organisateur · Participants</p><h1 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">Participants</h1><p className="mt-2 text-slate-600">{sortie?.titre ?? 'Suivez les réservations et pointez les présences.'}</p></div>
+    <div className="mt-4"><p className="text-xs font-bold uppercase tracking-[0.18em] text-campus-teal-700">Espace organisateur · Sorties</p><h1 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">Participants</h1><p className="mt-2 text-slate-600">Consultez les étudiants inscrits à cette sortie et filtrez la liste par filière.</p></div>
     <ErrorBanner message={error} />
     {loading ? <p className="py-16 text-center text-sm text-slate-500">Chargement des participants…</p> : <>
-      <section className="mt-7 grid gap-4 sm:grid-cols-3" aria-label="Résumé des présences"><StatCard icon={Users} label="Réservations confirmées" value={confirmes.length} /><StatCard icon={Check} label="Présents" value={presents} accent /><StatCard icon={X} label="Absents" value={absents} /></section>
-      {participants.length === 0 ? <div className="mt-7 rounded-2xl border border-campus-slate-200 bg-white p-8 text-center"><p className="font-semibold">Aucune réservation pour cette sortie.</p><p className="mt-2 text-sm text-slate-600">Les étudiants confirmés apparaîtront ici.</p></div> : <div className="mt-7 overflow-hidden rounded-2xl border border-campus-slate-200 bg-white"><div className="hidden grid-cols-[minmax(220px,1.4fr)_minmax(150px,1fr)_minmax(130px,0.8fr)_minmax(230px,1fr)] gap-4 bg-slate-50 px-5 py-3 text-[11px] font-bold uppercase tracking-wide text-slate-500 md:grid"><span>Étudiant</span><span>Réservation</span><span>Présence</span><span>Pointage</span></div>{participants.map((participant) => <article key={participant.reservationId} className="grid gap-3 border-t border-campus-slate-200 px-5 py-4 md:grid-cols-[minmax(220px,1.4fr)_minmax(150px,1fr)_minmax(130px,0.8fr)_minmax(230px,1fr)] md:items-center md:gap-4"><div><p className="font-semibold">{participant.prenom} {participant.nom}</p><p className="mt-1 text-xs text-slate-500">{participant.matricule} · {participant.filiere} · {participant.niveau}</p><p className="mt-1 text-xs text-slate-500">{participant.email}</p></div><div><p className="text-sm font-medium">{participant.statut === 'Confirmee' ? 'Confirmée' : participant.statut === 'EnAttentePaiement' ? 'En attente de paiement' : participant.statut}</p><p className="mt-1 text-xs text-slate-500">Inscription {dateLabel(participant.dateReservation)}</p><p className="mt-1 text-xs text-slate-500">Code : {participant.codeReservation}</p></div><div><span className={`inline-flex rounded-full px-3 py-1 text-xs font-semibold ${participant.presence === 'Present' ? 'bg-emerald-50 text-emerald-700' : participant.presence === 'Absent' ? 'bg-red-50 text-red-700' : 'bg-slate-100 text-slate-600'}`}>{participant.presence === 'Present' ? 'Présent' : participant.presence === 'Absent' ? 'Absent' : 'Non pointé'}</span></div><div className="flex flex-wrap gap-2">{participant.statut === 'Confirmee' ? <><button type="button" disabled={busyId === participant.reservationId} onClick={() => marquer(participant, 'Present')} className={`${participant.presence === 'Present' ? primaryButton : secondaryButton} min-h-10 px-3`}><Check size={15} /> Présent</button><button type="button" disabled={busyId === participant.reservationId} onClick={() => marquer(participant, 'Absent')} className={`${participant.presence === 'Absent' ? 'bg-red-100 text-red-800' : dangerButton} min-h-10 px-3`}><X size={15} /> Absent</button></> : <span className="text-xs text-slate-500">Pointage réservé aux réservations confirmées.</span>}</div></article>)}</div>}
+      <div className="mt-7 grid gap-4 rounded-2xl border border-campus-slate-200 bg-white p-4 sm:grid-cols-2 sm:items-end">
+        <label className="block text-sm font-semibold">Sortie<select value={String(sortie?.id ?? '')} onChange={(event) => window.location.assign(`/organisateur/sorties/${event.target.value}/participants`)} className={inputClass}><option value="" disabled>Choisir une sortie</option>{sorties.map((item) => <option key={item.id} value={item.id}>{item.titre}</option>)}</select></label>
+        <label className="block text-sm font-semibold">Filière<select value={filiereFiltre} onChange={(event) => setFiliereFiltre(event.target.value)} className={inputClass}><option value="">Toutes les filières</option>{filieres.map((filiere) => <option key={filiere} value={filiere}>{filiere}</option>)}</select></label>
+      </div>
+      {participantsFiltres.length === 0 ? <div className="mt-7 rounded-2xl border border-campus-slate-200 bg-white p-8 text-center"><p className="font-semibold">Aucun participant pour cette sélection.</p><p className="mt-2 text-sm text-slate-600">Les participants apparaîtront après confirmation du paiement.</p></div> : <div className="mt-7 overflow-hidden rounded-2xl border border-campus-slate-200 bg-white"><div className="hidden grid-cols-[minmax(180px,1.3fr)_minmax(150px,1fr)_minmax(100px,0.7fr)] gap-4 bg-slate-50 px-5 py-3 text-[11px] font-bold uppercase tracking-wide text-slate-500 md:grid"><span>Étudiant</span><span>Matricule</span><span>Filière et niveau</span></div>{participantsFiltres.map((participant) => <article key={participant.reservationId} className="grid gap-2 border-t border-campus-slate-200 px-5 py-4 md:grid-cols-[minmax(180px,1.3fr)_minmax(150px,1fr)_minmax(100px,0.7fr)] md:items-center md:gap-4"><p className="font-semibold">{participant.prenom} {participant.nom}</p><p className="text-sm text-slate-600">{participant.matricule}</p><p className="text-sm text-slate-600">{participant.filiere} · {participant.niveau}</p></article>)}</div>}
     </>}
+  </OrganizerLayout>
+}
+
+export function OrganizerTicketsPage() {
+  const [sorties, setSorties] = useState([])
+  const [sortieId, setSortieId] = useState('')
+  const [tickets, setTickets] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  const [filiereFiltre, setFiliereFiltre] = useState('')
+
+  useEffect(() => {
+    let actif = true
+    api.get('/sorties/mes-sorties').then((items) => {
+      if (!actif) return
+      setSorties(items)
+      setSortieId(items.length ? String(items[0].id) : '')
+    }).catch((cause) => {
+      if (actif) setError(cause.message)
+    }).finally(() => {
+      if (actif) setLoading(false)
+    })
+    return () => { actif = false }
+  }, [])
+
+  useEffect(() => {
+    if (!sortieId) return
+    let actif = true
+    api.get(`/sorties/${sortieId}/tickets`).then((items) => {
+      if (!actif) return
+      setTickets(items)
+      setError('')
+    }).catch((cause) => {
+      if (actif) setError(cause.message)
+    }).finally(() => {
+      if (actif) setLoading(false)
+    })
+    return () => { actif = false }
+  }, [sortieId])
+
+  const sortieSelectionnee = sorties.find((item) => String(item.id) === sortieId)
+  const filieres = [...new Set(tickets.map((ticket) => ticket.filiere))].sort((a, b) => a.localeCompare(b, 'fr'))
+  const ticketsFiltres = filiereFiltre ? tickets.filter((ticket) => ticket.filiere === filiereFiltre) : tickets
+  const urlPdf = `/api/sorties/${sortieId}/tickets/pdf${filiereFiltre ? `?filiere=${encodeURIComponent(filiereFiltre)}` : ''}`
+  const prixSortie = `${Number(sortieSelectionnee?.prix ?? 0).toLocaleString('fr-FR')} FCFA`
+
+  return <OrganizerLayout active="tickets">
+    <div>
+      <p className="text-xs font-bold uppercase tracking-[0.18em] text-campus-teal-700">Espace organisateur &middot; Tickets</p>
+      <h1 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">Tickets des sorties</h1>
+      <p className="mt-2 text-slate-600">Consultez les participants avec un ticket et t&eacute;l&eacute;chargez leur liste.</p>
+    </div>
+    <ErrorBanner message={error} />
+
+    <section className="mt-7 rounded-3xl border border-campus-slate-200 bg-white p-5 shadow-sm sm:p-7">
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_220px] lg:items-end">
+        <label className="block text-sm font-semibold text-campus-navy-950">S&eacute;lectionner une sortie
+          <select value={sortieId} onChange={(event) => { setSortieId(event.target.value); setFiliereFiltre(''); setTickets([]); setLoading(Boolean(event.target.value)) }} className={`${inputClass} min-h-14 text-base`}>
+            <option value="">Choisir une sortie &agrave; consulter</option>
+            {sorties.map((item) => <option key={item.id} value={item.id}>{item.titre}</option>)}
+          </select>
+          <span className="mt-2 block text-xs font-normal text-slate-500">Changez cette s&eacute;lection pour consulter une autre sortie.</span>
+        </label>
+        <div className="rounded-2xl bg-campus-navy-950 px-5 py-4 text-white">
+          <p className="text-xs font-semibold uppercase tracking-wider text-campus-teal-300">Prix de la sortie</p>
+          <p className="mt-1 text-2xl font-bold">{prixSortie}</p>
+        </div>
+      </div>
+
+      {sortieSelectionnee && <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-campus-slate-200 pt-4 text-sm text-slate-600">
+        <span className="font-semibold text-campus-navy-950">{sortieSelectionnee.titre}</span>
+        <span className="inline-flex items-center gap-2"><CalendarDays size={15} className="text-campus-teal-700" />{dateLabel(sortieSelectionnee.dateSortie)}</span>
+        <span className="inline-flex items-center gap-2"><MapPin size={15} className="text-campus-teal-700" />{sortieSelectionnee.lieu}</span>
+      </div>}
+
+      <div className="mt-5 grid gap-4 border-t border-campus-slate-200 pt-5 sm:grid-cols-[minmax(180px,260px)_1fr] sm:items-end">
+        <label className="block text-sm font-semibold text-campus-navy-950">Filtrer par fili&egrave;re
+          <select value={filiereFiltre} onChange={(event) => setFiliereFiltre(event.target.value)} className={inputClass}>
+            <option value="">Toutes les fili&egrave;res</option>
+            {filieres.map((filiere) => <option key={filiere} value={filiere}>{filiere}</option>)}
+          </select>
+        </label>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-sm text-slate-600"><span className="font-bold text-campus-navy-950">{ticketsFiltres.length}</span> ticket{ticketsFiltres.length === 1 ? '' : 's'} dans cette s&eacute;lection</p>
+          {sortieId && <a href={urlPdf} className={`${primaryButton} min-h-12`}><Download size={17} /> T&eacute;l&eacute;charger la liste PDF</a>}
+        </div>
+      </div>
+    </section>
+
+    {loading ? <p className="py-16 text-center text-sm text-slate-500">Chargement des tickets&hellip;</p> : !sortieId ? <div className="mt-7 rounded-2xl border border-campus-slate-200 bg-white p-8 text-center"><p className="font-semibold">Aucune sortie disponible.</p></div> : ticketsFiltres.length === 0 ? <div className="mt-7 rounded-2xl border border-campus-slate-200 bg-white p-10 text-center"><div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-campus-teal-50 text-campus-teal-700"><Users size={22} /></div><p className="mt-4 font-semibold">Aucun ticket pour cette s&eacute;lection.</p><p className="mt-2 text-sm text-slate-600">Les participants appara&icirc;tront ici apr&egrave;s confirmation de leur paiement.</p></div> : <div className="mt-6 overflow-hidden rounded-2xl border border-campus-slate-200 bg-white shadow-sm">
+      <div className="flex items-center justify-between border-b border-campus-slate-200 bg-slate-50 px-5 py-4"><h2 className="font-semibold text-campus-navy-950">Participants avec ticket</h2><span className="rounded-full bg-campus-teal-50 px-3 py-1 text-xs font-bold text-campus-teal-800">{ticketsFiltres.length} confirm&eacute;{ticketsFiltres.length === 1 ? '' : 's'}</span></div>
+      <div className="hidden grid-cols-[minmax(190px,1.1fr)_minmax(160px,1fr)_minmax(130px,0.8fr)] gap-4 bg-slate-50 px-5 py-3 text-[11px] font-bold uppercase tracking-wide text-slate-500 md:grid"><span>N&deg; ticket</span><span>&Eacute;tudiant &middot; matricule</span><span>Fili&egrave;re &middot; niveau</span></div>
+      {ticketsFiltres.map((ticket) => <article key={ticket.id} className="grid gap-3 border-t border-campus-slate-200 px-5 py-4 md:grid-cols-[minmax(190px,1.1fr)_minmax(160px,1fr)_minmax(130px,0.8fr)] md:items-center"><div><span className="inline-flex rounded-lg border border-campus-teal-200 bg-campus-teal-50 px-3 py-2 font-mono text-sm font-bold tracking-[0.1em] text-campus-teal-900">{formatTicketNumber(ticket.numero)}</span></div><p className="font-semibold text-campus-navy-950">{ticket.prenom} {ticket.nom}<span className="mt-1 block text-xs font-normal text-slate-500">{ticket.matricule}</span></p><p className="text-sm text-slate-600">{ticket.filiere} &middot; {ticket.niveau}</p></article>)}
+    </div>}
   </OrganizerLayout>
 }
 
