@@ -1,12 +1,16 @@
+import { useEffect, useState } from 'react'
 import {
   ArrowDown,
   ArrowRight,
+  CalendarDays,
+  CircleCheck,
+  Compass,
 } from 'lucide-react'
 import { motion, useReducedMotion } from 'motion/react'
 import PublicFooter from '@/components/navigation/PublicFooter.jsx'
 import PublicNavbar from '@/components/navigation/PublicNavbar.jsx'
 import OutingTeaserCard from '@/components/public/OutingTeaserCard.jsx'
-import { homeDemoOutings } from '@/pages/public/homeDemoData.js'
+import { api } from '@/lib/api.js'
 import heroImage from '../../../../maquette/public/acceuilp.png'
 
 const hiddenReveal = { opacity: 0, y: 18 }
@@ -53,18 +57,21 @@ function ScrollReveal({ children, className, delay = 0 }) {
 const studentSteps = [
   {
     number: '1',
+    icon: Compass,
     title: 'Découvrez une sortie',
     description:
       'Parcourez les visites, immersions et conférences proposées par le campus.',
   },
   {
     number: '2',
+    icon: CalendarDays,
     title: 'Consultez les informations',
     description:
       'Vérifiez le programme, les horaires, le lieu et les conditions de participation.',
   },
   {
     number: '3',
+    icon: CircleCheck,
     title: 'Réservez votre place',
     description:
       'Confirmez votre demande en quelques étapes et retrouvez les informations utiles.',
@@ -135,7 +142,7 @@ function HeroSection() {
             className="mt-9 flex flex-col gap-3 sm:flex-row sm:items-center"
           >
             <a
-              href="#sorties"
+              href="/sorties"
               className="group inline-flex min-h-12 items-center justify-center gap-3 rounded-full bg-campus-teal-500 px-6 text-sm font-semibold text-campus-navy-950 transition-[background-color,transform] hover:-translate-y-0.5 hover:bg-campus-teal-50 active:translate-y-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white motion-reduce:transform-none motion-reduce:transition-none"
             >
               Découvrir les sorties
@@ -179,6 +186,21 @@ function HeroSection() {
 }
 
 function UpcomingOutingsSection() {
+  const [outings, setOutings] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    let active = true
+    api.get('/sorties')
+      .then((items) => { if (active) setOutings(items) })
+      .catch((cause) => { if (active) setError(cause.message) })
+      .finally(() => { if (active) setLoading(false) })
+    return () => { active = false }
+  }, [])
+  const displayedOutings = [...outings]
+    .sort((a, b) => a.dateSortie.localeCompare(b.dateSortie))
+
   return (
     <section
       id="sorties"
@@ -196,32 +218,25 @@ function UpcomingOutingsSection() {
             </h2>
             <div className="mt-3 grid gap-4 md:grid-cols-[minmax(0,1fr)_auto] md:items-end md:gap-6">
               <p className="max-w-xl text-sm leading-6 text-slate-600 sm:text-base sm:leading-7">
-                Des visites, conférences et voyages d’étude pour découvrir le
-                monde professionnel autrement.
+                {loading
+                  ? 'Chargement des sorties accessibles aux étudiants…'
+                  : error
+                    ? 'Les sorties accessibles aux étudiants ne sont pas disponibles pour le moment.'
+                    : `${displayedOutings.length} sortie${displayedOutings.length === 1 ? '' : 's'} accessible${displayedOutings.length === 1 ? '' : 's'} aux étudiants.`}
               </p>
-              <a
-                href="/sorties"
-                className="group inline-flex min-h-12 w-fit items-center gap-4 text-sm font-semibold text-campus-navy-950 transition-colors hover:text-campus-teal-700 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-campus-teal-700 motion-reduce:transition-none"
-              >
-                <span>Toutes les sorties</span>
-                <span className="grid size-10 place-items-center rounded-full bg-campus-teal-500 text-campus-navy-950 transition-[background-color,transform] group-hover:translate-x-1 group-hover:bg-campus-teal-400 motion-reduce:transform-none motion-reduce:transition-none">
-                  <ArrowRight aria-hidden="true" size={17} />
-                </span>
-              </a>
             </div>
           </div>
         </ScrollReveal>
 
         <div className="mt-6 grid auto-rows-fr items-stretch gap-5 sm:grid-cols-2 lg:grid-cols-3 lg:gap-6">
-          {homeDemoOutings.map((outing, index) => (
+          {loading && <p role="status" className="rounded-2xl border border-campus-slate-200 bg-white p-6 text-sm text-slate-600 sm:col-span-2 lg:col-span-3">Chargement des sorties publiées…</p>}
+          {!loading && error && <p role="alert" className="rounded-2xl border border-red-200 bg-red-50 p-6 text-sm text-red-800 sm:col-span-2 lg:col-span-3">{error}</p>}
+          {!loading && !error && outings.length === 0 && <p className="text-sm text-slate-500 sm:col-span-2 lg:col-span-3">Les sorties publiées par les organisateurs apparaîtront ici.</p>}
+          {!loading && !error && displayedOutings.map((outing, index) => (
             <ScrollReveal
-              key={outing.slug}
+              key={outing.id ?? outing.slug}
               delay={index * 0.07}
-              className={`h-full ${
-                index === 2
-                  ? 'sm:col-span-2 sm:w-[calc(50%-0.625rem)] sm:justify-self-center lg:col-span-1 lg:w-full lg:justify-self-stretch'
-                  : ''
-              }`}
+              className="h-full"
             >
               <OutingTeaserCard outing={outing} />
             </ScrollReveal>
@@ -239,35 +254,27 @@ function HowItWorksSection() {
     <section
       id="fonctionnement"
       aria-labelledby="how-it-works-title"
-      className="scroll-mt-6 bg-campus-slate-50"
+      className="scroll-mt-6 overflow-hidden bg-campus-slate-50"
     >
-      <div aria-hidden="true" className="h-px w-full bg-slate-300" />
-      <div className="mx-auto max-w-7xl px-5 py-[clamp(40px,6vw,64px)] sm:px-8 lg:px-12">
+      <div aria-hidden="true" className="h-px w-full bg-campus-slate-200" />
+      <div className="mx-auto max-w-7xl px-5 py-16 sm:px-8 sm:py-20 lg:px-12 lg:py-24">
         <ScrollReveal className="max-w-3xl">
-          <div className="max-w-3xl">
-            <p className="inline-flex items-center gap-3 text-[11px] font-semibold uppercase tracking-[0.18em] text-campus-teal-700">
-              <span aria-hidden="true" className="h-px w-7 bg-campus-teal-500" />
-              Parcours étudiant
-            </p>
-            <h2
-              id="how-it-works-title"
-              className={`mt-3 ${sectionHeadingClasses}`}
-            >
-              Du cours au terrain, simplement.
-            </h2>
-          </div>
-          <p className="mt-3 max-w-xl text-sm leading-6 text-slate-600 sm:text-base">
-            Trois étapes pour choisir une expérience et préparer votre
-            participation.
+          <p className="inline-flex items-center gap-3 text-[11px] font-bold uppercase tracking-[0.18em] text-campus-teal-700">
+            <span aria-hidden="true" className="h-0.5 w-8 bg-campus-teal-500" />
+            Parcours &eacute;tudiant
+          </p>
+          <h2 id="how-it-works-title" className="mt-4 text-[clamp(2.25rem,4vw,3.25rem)] font-semibold leading-[1.06] tracking-[-0.055em] text-campus-navy-950">
+            Votre sortie r&#233;serv&#233;e
+            <span className="block text-campus-teal-700">en trois &#233;tapes.</span>
+          </h2>
+          <p className="mt-4 max-w-2xl text-sm leading-6 text-slate-600 sm:text-base sm:leading-7">
+            Trois &#233;tapes pour choisir une exp&eacute;rience et pr&eacute;parer votre participation.
           </p>
         </ScrollReveal>
 
-        <div className="relative mt-10">
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute left-[16.6667%] right-[16.6667%] top-7 hidden h-px bg-campus-slate-200 md:block"
-          />
-          <ol className="grid grid-cols-1 gap-8 md:grid-cols-3 md:gap-0">
+        <div className="relative mt-12 sm:mt-16">
+          <div aria-hidden="true" className="pointer-events-none absolute bottom-12 left-8 top-10 w-px bg-campus-teal-700/25 md:bottom-auto md:left-[16.6667%] md:right-[16.6667%] md:top-10 md:h-px md:w-auto" />
+          <ol className="relative grid grid-cols-1 gap-9 md:grid-cols-3 md:gap-5 lg:gap-8">
             {studentSteps.map((step, index) => (
               <motion.li
                 key={step.number}
@@ -275,17 +282,24 @@ function HowItWorksSection() {
                 whileInView={shouldReduceMotion ? undefined : visibleReveal}
                 viewport={{ once: true, amount: 0.2 }}
                 transition={{ ...revealTransition, delay: index * 0.08 }}
-                className="flex flex-col items-center px-4 text-center"
+                className="flex items-center gap-5 md:flex-col md:gap-0 md:px-3 md:text-center"
               >
-                <span className="relative z-10 grid size-14 place-items-center rounded-full border border-campus-slate-200 bg-white text-xl font-semibold text-campus-navy-950">
-                  {step.number}
-                </span>
-                <h3 className="mt-5 text-lg font-semibold text-campus-navy-950">
-                  {step.title}
-                </h3>
-                <p className="mt-2 max-w-sm text-sm leading-6 text-slate-600">
-                  {step.description}
-                </p>
+                <div className="relative z-10 grid size-[72px] shrink-0 place-items-center rounded-full border border-campus-teal-700/15 bg-campus-teal-500/10 md:size-[82px]">
+                  <span className={'grid size-12 place-items-center rounded-full shadow-sm md:size-14 ' + (index === 1 ? 'bg-campus-teal-700 text-white' : index === 2 ? 'bg-campus-navy-950 text-campus-teal-500' : 'border-2 border-campus-teal-700 bg-white text-campus-teal-700')}>
+                    <step.icon aria-hidden="true" size={21} strokeWidth={2.2} />
+                  </span>
+                  <span className={'absolute -right-0.5 -top-0.5 grid size-7 place-items-center rounded-full text-xs font-bold shadow-sm ' + (index === 1 ? 'bg-campus-navy-950 text-white' : 'bg-campus-teal-500 text-campus-navy-950')}>
+                    {step.number}
+                  </span>
+                </div>
+                <div className="md:mt-5 md:max-w-sm">
+                  <h3 className="text-lg font-semibold tracking-[-0.025em] text-campus-navy-950 sm:text-xl">
+                    {step.title}
+                  </h3>
+                  <p className="mt-2 text-sm leading-6 text-slate-600 sm:text-[15px]">
+                    {step.description}
+                  </p>
+                </div>
               </motion.li>
             ))}
           </ol>

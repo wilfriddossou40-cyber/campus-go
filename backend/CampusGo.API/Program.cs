@@ -1,11 +1,19 @@
 using System.Text.Json.Serialization;
 using CampusGo.API.Authentication;
+using CampusGo.API.Configuration;
 using CampusGo.API.Data;
 using CampusGo.API.Models;
+using CampusGo.API.Services;
+using CampusGo.API.Tools;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.FileProviders;
 
 var builder = WebApplication.CreateBuilder(args);
+var webRootPath = string.IsNullOrWhiteSpace(builder.Environment.WebRootPath)
+    ? Path.Combine(builder.Environment.ContentRootPath, "wwwroot")
+    : builder.Environment.WebRootPath;
+Directory.CreateDirectory(Path.Combine(webRootPath, "uploads", "sorties"));
 
 // Add services to the container.
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
@@ -14,6 +22,8 @@ builder.Services.AddControllers().AddJsonOptions(options =>
     options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.Services.AddScoped<IPasswordHasher<Utilisateur>, PasswordHasher<Utilisateur>>();
 builder.Services.AddAuthentificationCampusGo();
+builder.Services.Configure<FedaPayOptions>(builder.Configuration.GetSection("FedaPay"));
+builder.Services.AddHttpClient<FedaPayService>();
 
 var connectionString = builder.Configuration.GetConnectionString("CampusGoConnection")
     ?? throw new InvalidOperationException("Connection string 'CampusGoConnection' is not configured.");
@@ -23,6 +33,30 @@ builder.Services.AddDbContext<CampusGoDbContext>(options =>
 
 var app = builder.Build();
 
+if (args.Contains("--creer-organisateur", StringComparer.OrdinalIgnoreCase))
+{
+    if (!app.Environment.IsDevelopment())
+    {
+        Console.Error.WriteLine("La création locale d'un organisateur est autorisée uniquement en environnement Development.");
+        return;
+    }
+
+    await ProvisionnementOrganisateur.ExecuterAsync(app.Services);
+    return;
+}
+
+if (args.Contains("--importer-sorties-accueil", StringComparer.OrdinalIgnoreCase))
+{
+    if (!app.Environment.IsDevelopment())
+    {
+        Console.Error.WriteLine("L’importation des sorties d’accueil est autorisée uniquement en environnement Development.");
+        return;
+    }
+
+    await ImportationSortiesAccueil.ExecuterAsync(app.Services, app.Environment);
+    return;
+}
+
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {
@@ -30,6 +64,10 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+app.UseStaticFiles(new StaticFileOptions
+{
+    FileProvider = new PhysicalFileProvider(webRootPath)
+});
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();

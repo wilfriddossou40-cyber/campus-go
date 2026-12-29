@@ -200,6 +200,9 @@ partial class CampusGoDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(200)
                     .HasColumnType("character varying(200)");
 
+                b.Property<string>("ImageUrl")
+                    .HasColumnType("text");
+
                 b.Property<int>("NombrePlaces")
                     .HasColumnType("integer");
 

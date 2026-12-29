@@ -805,7 +805,7 @@ public sealed class GestionSortiesTests : IDisposable
     }
 
     [Fact]
-    public async Task Annulation_EstIrreversibleViaLesRoutesExistantes()
+    public async Task Annulation_PeutEtreSupprimeeMaisNePeutEtreModifiee()
     {
         var (_, organisateur) = await OrganisateurConnecteAsync();
         var sortieId = await CreerSortieAsync(organisateur);
@@ -822,17 +822,15 @@ public sealed class GestionSortiesTests : IDisposable
         Assert.Equal(HttpStatusCode.Conflict, republication.StatusCode);
         Assert.Equal(HttpStatusCode.Conflict, modification.StatusCode);
         Assert.Equal(HttpStatusCode.Conflict, terminaison.StatusCode);
-        Assert.Equal(HttpStatusCode.Conflict, suppression.StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, suppression.StatusCode);
         var sortie = await LireSortieAsync(sortieId);
-        Assert.NotNull(sortie);
-        Assert.Equal(StatutSortie.Annulee, sortie.Statut);
+        Assert.Null(sortie);
     }
 
     [Theory]
     [InlineData(StatutSortie.Publiee)]
     [InlineData(StatutSortie.Complete)]
     [InlineData(StatutSortie.Terminee)]
-    [InlineData(StatutSortie.Annulee)]
     public async Task Suppression_SortieNonBrouillon_Retourne409EtConserveLaSortie(StatutSortie statutInitial)
     {
         var (_, organisateur) = await OrganisateurConnecteAsync();
