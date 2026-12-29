@@ -12,7 +12,7 @@ namespace CampusGo.API.Controllers;
 [ApiController]
 [Route("api/sorties")]
 [Authorize(Roles = nameof(RoleUtilisateur.Organisateur))]
-public sealed class SortiesController(CampusGoDbContext db) : ControllerBase
+public sealed class SortiesController(CampusGoDbContext db, IWebHostEnvironment environment) : ControllerBase
 {
     // Projection unique partagée par la liste et le détail : une seule requête, sans chargement des entités.
     private static readonly Expression<Func<Sortie, SortiePubliqueResponse>> ProjectionPublique =
@@ -20,6 +20,7 @@ public sealed class SortiesController(CampusGoDbContext db) : ControllerBase
             sortie.Id,
             sortie.Titre,
             sortie.Description,
+            sortie.ImageUrl,
             sortie.TypeSortie,
             sortie.Lieu,
             sortie.DateSortie,
@@ -132,13 +133,15 @@ public sealed class SortiesController(CampusGoDbContext db) : ControllerBase
                 "Seules les sorties au statut Brouillon ou Publiee peuvent être modifiées.");
         }
 
-        var reservationsConfirmees = await db.Reservations.CountAsync(reservation =>
-            reservation.SortieId == id && reservation.Statut == StatutReservation.Confirmee);
-        if (request.NombrePlaces < reservationsConfirmees)
+        var reservationsActives = await db.Reservations.CountAsync(reservation =>
+            reservation.SortieId == id
+            && (reservation.Statut == StatutReservation.Confirmee
+                || reservation.Statut == StatutReservation.EnAttentePaiement));
+        if (request.NombrePlaces < reservationsActives)
         {
             return Conflit(
                 "Capacité insuffisante",
-                $"La capacité ne peut pas être inférieure aux {reservationsConfirmees} réservations confirmées.");
+                $"La capacité ne peut pas être inférieure aux {reservationsActives} réservations confirmées ou en attente de paiement.");
         }
 
         // Une date de retour conservée doit rester postérieure au nouveau départ.
@@ -176,22 +179,24 @@ public sealed class SortiesController(CampusGoDbContext db) : ControllerBase
             return Forbid();
         }
 
-        if (sortie.Statut != StatutSortie.Brouillon)
+        if (sortie.Statut is not (StatutSortie.Brouillon or StatutSortie.Annulee))
         {
             return Conflit(
                 "Suppression impossible",
-                "Seule une sortie au statut Brouillon peut être supprimée.");
+                "Seules les sorties en brouillon ou annul\u00e9es peuvent \u00eatre supprim\u00e9es.");
         }
 
-        if (await db.Reservations.AnyAsync(reservation => reservation.SortieId == id))
-        {
-            return Conflit(
-                "Suppression impossible",
-                "Une sortie avec des réservations ne peut pas être supprimée.");
-        }
-
+        var reservations = await db.Reservations
+            .Include(reservation => reservation.Paiement)
+            .Where(reservation => reservation.SortieId == id)
+            .ToListAsync();
+        db.Paiements.RemoveRange(reservations
+            .Where(reservation => reservation.Paiement is not null)
+            .Select(reservation => reservation.Paiement!));
+        db.Reservations.RemoveRange(reservations);
         db.Sorties.Remove(sortie);
         await db.SaveChangesAsync();
+        SupprimerAncienneImage(sortie.ImageUrl, RepertoireImages());
 
         return NoContent();
     }
@@ -250,6 +255,88 @@ public sealed class SortiesController(CampusGoDbContext db) : ControllerBase
         await db.SaveChangesAsync();
 
         return Ok(SortieResponse.Depuis(sortie));
+    }
+
+    [HttpPut("{id:int}/image")]
+    [RequestSizeLimit(6 * 1024 * 1024)]
+    [RequestFormLimits(MultipartBodyLengthLimit = 6 * 1024 * 1024)]
+    public async Task<IActionResult> ModifierImage(int id, [FromForm] IFormFile? image)
+    {
+        var sortie = await db.Sorties.FindAsync(id);
+        if (sortie is null) return NotFound();
+        if (sortie.OrganisateurId != IdUtilisateurConnecte) return Forbid();
+        if (sortie.Statut is not (StatutSortie.Brouillon or StatutSortie.Publiee))
+            return Conflit("Modification impossible", "L'image ne peut être modifiée que sur un brouillon ou une sortie publiée.");
+        if (image is null || image.Length == 0)
+            return BadRequest(new ProblemDetails { Title = "Choisissez une image à envoyer." });
+        if (image.Length > 5 * 1024 * 1024)
+            return BadRequest(new ProblemDetails { Title = "L'image ne doit pas dépasser 5 Mo." });
+
+        var extension = image.ContentType.ToLowerInvariant() switch
+        {
+            "image/jpeg" => ".jpg",
+            "image/png" => ".png",
+            "image/webp" => ".webp",
+            _ => null
+        };
+        if (extension is null || !await ContenuImageValide(image, extension))
+            return BadRequest(new ProblemDetails { Title = "Formats acceptés : JPG, PNG ou WebP." });
+
+        var repertoire = RepertoireImages();
+        Directory.CreateDirectory(repertoire);
+        var nomFichier = $"{Guid.NewGuid():N}{extension}";
+        await using (var destination = System.IO.File.Create(Path.Combine(repertoire, nomFichier)))
+            await image.CopyToAsync(destination);
+
+        SupprimerAncienneImage(sortie.ImageUrl, repertoire);
+        sortie.ImageUrl = $"/uploads/sorties/{nomFichier}";
+        sortie.DateModification = DateTime.UtcNow;
+        await db.SaveChangesAsync();
+        return Ok(SortieResponse.Depuis(sortie));
+    }
+
+    [HttpDelete("{id:int}/image")]
+    public async Task<IActionResult> SupprimerImage(int id)
+    {
+        var sortie = await db.Sorties.FindAsync(id);
+        if (sortie is null) return NotFound();
+        if (sortie.OrganisateurId != IdUtilisateurConnecte) return Forbid();
+        if (sortie.Statut is not (StatutSortie.Brouillon or StatutSortie.Publiee))
+            return Conflit("Modification impossible", "L'image ne peut être modifiée que sur un brouillon ou une sortie publiée.");
+
+        SupprimerAncienneImage(sortie.ImageUrl, RepertoireImages());
+        sortie.ImageUrl = null;
+        sortie.DateModification = DateTime.UtcNow;
+        await db.SaveChangesAsync();
+        return Ok(SortieResponse.Depuis(sortie));
+    }
+
+    private string RepertoireImages() => Path.Combine(
+        string.IsNullOrWhiteSpace(environment.WebRootPath)
+            ? Path.Combine(environment.ContentRootPath, "wwwroot")
+            : environment.WebRootPath,
+        "uploads", "sorties");
+
+    private static async Task<bool> ContenuImageValide(IFormFile image, string extension)
+    {
+        var signature = new byte[12];
+        await using var stream = image.OpenReadStream();
+        var lus = await stream.ReadAsync(signature);
+        return extension switch
+        {
+            ".jpg" => lus >= 3 && signature[0] == 0xff && signature[1] == 0xd8 && signature[2] == 0xff,
+            ".png" => lus >= 8 && signature.AsSpan(0, 8).SequenceEqual(new byte[] { 137, 80, 78, 71, 13, 10, 26, 10 }),
+            ".webp" => lus >= 12 && signature.AsSpan(0, 4).SequenceEqual("RIFF"u8) && signature.AsSpan(8, 4).SequenceEqual("WEBP"u8),
+            _ => false
+        };
+    }
+
+    private static void SupprimerAncienneImage(string? imageUrl, string repertoire)
+    {
+        const string prefixe = "/uploads/sorties/";
+        if (imageUrl is null || !imageUrl.StartsWith(prefixe, StringComparison.Ordinal)) return;
+        var chemin = Path.Combine(repertoire, Path.GetFileName(imageUrl));
+        if (System.IO.File.Exists(chemin)) System.IO.File.Delete(chemin);
     }
 
     [HttpPost("{id:int}/annuler")]

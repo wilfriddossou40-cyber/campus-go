@@ -29,3 +29,4 @@ obj/
 .vs/
 *.user
 *.sln.docstates
+backend/CampusGo.API/wwwroot/uploads/

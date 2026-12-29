@@ -37,6 +37,7 @@ public class CampusGoDbContext(DbContextOptions<CampusGoDbContext> options) : Db
             entity.Property(sortie => sortie.Description).IsRequired();
             entity.Property(sortie => sortie.TypeSortie).IsRequired().HasMaxLength(100);
             entity.Property(sortie => sortie.Lieu).IsRequired().HasMaxLength(200);
+            entity.Property(sortie => sortie.ImageUrl);
             entity.Property(sortie => sortie.Type).HasMaxLength(100);
             entity.Property(sortie => sortie.PublicConcerne).HasMaxLength(200);
             entity.Property(sortie => sortie.DateSortie).IsRequired();

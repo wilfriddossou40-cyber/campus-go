@@ -9,6 +9,7 @@ public class Sortie
     public string Description { get; set; } = null!;
     public string TypeSortie { get; set; } = null!;
     public string Lieu { get; set; } = null!;
+    public string? ImageUrl { get; set; }
     public string? Type { get; set; }
     public DateTime DateSortie { get; set; }
     public TimeOnly HeureDebut { get; set; }

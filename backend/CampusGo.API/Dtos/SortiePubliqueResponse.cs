@@ -6,6 +6,7 @@ public sealed record SortiePubliqueResponse(
     int Id,
     string Titre,
     string Description,
+    string? ImageUrl,
     string TypeSortie,
     string Lieu,
     DateTime DateSortie,
