@@ -62,6 +62,7 @@ Créer une base PostgreSQL nommée `CampusGoDb`, puis configurer sa connexion lo
 
 ```powershell
 dotnet user-secrets set "ConnectionStrings:CampusGoConnection" "Host=localhost;Port=5432;Database=CampusGoDb;Username=postgres;Password=VOTRE_MOT_DE_PASSE" --project backend\CampusGo.API\CampusGo.API.csproj
+dotnet user-secrets set "FedaPay:FrontendBaseUrl" "http://localhost:5173" --project backend\CampusGo.API\CampusGo.API.csproj
 ```
 
 Appliquer les migrations :
@@ -84,8 +85,11 @@ Dans un autre terminal :
 ```powershell
 cd frontend
 npm ci
+Copy-Item .env.example .env.development.local
 npm run dev
 ```
+
+Pour un déploiement, configurez `FedaPay__FrontendBaseUrl` avec l’adresse HTTPS publique du frontend. L’API refuse une adresse locale en dehors du développement.
 
 ## Tests
 

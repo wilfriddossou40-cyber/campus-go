@@ -3,7 +3,6 @@ using System.Data;
 using CampusGo.API.Data;
 using CampusGo.API.Dtos;
 using CampusGo.API.Models;
-using CampusGo.API.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -15,7 +14,7 @@ namespace CampusGo.API.Controllers;
 [ApiController]
 [Route("api/reservations")]
 [Authorize(Roles = nameof(RoleUtilisateur.Etudiant))]
-public sealed class ReservationsController(CampusGoDbContext db, FedaPayService fedaPay) : ControllerBase
+public sealed class ReservationsController(CampusGoDbContext db) : ControllerBase
 {
     [HttpPost]
     [ProducesResponseType(typeof(ReservationResponse), StatusCodes.Status201Created)]
@@ -172,62 +171,14 @@ public sealed class ReservationsController(CampusGoDbContext db, FedaPayService 
             return NoContent();
         }
 
-        if (reservation.Statut == StatutReservation.Confirmee
-            && (reservation.Paiement is { Statut: StatutPaiement.Reussi }
-                || reservation.Sortie.Statut != StatutSortie.Publiee
-                || Sortie.EnUtc(reservation.Sortie.DateLimiteReservation) <= DateTime.UtcNow))
+        if ((reservation.Statut == StatutReservation.Confirmee
+                && (reservation.Sortie.Statut != StatutSortie.Publiee
+                    || Sortie.EnUtc(reservation.Sortie.DateLimiteReservation) <= DateTime.UtcNow))
+            || reservation.Paiement is { Statut: StatutPaiement.Reussi })
         {
             return Conflit(
                 "Annulation indisponible",
                 "Cette réservation payée ou clôturée ne peut pas être annulée via ce parcours.");
-        }
-
-        if (reservation.Statut == StatutReservation.EnAttentePaiement
-            && !string.IsNullOrWhiteSpace(reservation.Paiement?.IdentifiantTransaction))
-        {
-            try
-            {
-                var statut = (await fedaPay.LireStatutTransactionAsync(
-                    reservation.Paiement.IdentifiantTransaction,
-                    reservation.Paiement.Montant)).ToLowerInvariant();
-                if (statut is "approved" or "transferred")
-                {
-                    reservation.Paiement.Statut = StatutPaiement.Reussi;
-                    reservation.Paiement.DateConfirmation ??= DateTime.UtcNow;
-                    reservation.Statut = StatutReservation.Confirmee;
-                    await db.SaveChangesAsync();
-                    await ActualiserStatutSortieAsync(reservation.Sortie);
-                    await db.SaveChangesAsync();
-                    return Conflit("Annulation indisponible", "Le paiement a été confirmé. La réservation ne peut plus être annulée ici.");
-                }
-
-                if (statut == "pending")
-                {
-                    await fedaPay.AnnulerTransactionAsync(reservation.Paiement.IdentifiantTransaction);
-                }
-                else if (statut is not ("canceled" or "cancelled" or "declined" or "failed"))
-                {
-                    return Conflit("Annulation indisponible", "FedaPay n’a pas encore confirmé que le paiement peut être annulé. Réessayez dans un instant.");
-                }
-            }
-            catch (InvalidOperationException exception)
-            {
-                return StatusCode(StatusCodes.Status503ServiceUnavailable, new ProblemDetails
-                {
-                    Status = StatusCodes.Status503ServiceUnavailable,
-                    Title = "Vérification FedaPay indisponible",
-                    Detail = exception.Message
-                });
-            }
-            catch (HttpRequestException exception)
-            {
-                return StatusCode(StatusCodes.Status502BadGateway, new ProblemDetails
-                {
-                    Status = StatusCodes.Status502BadGateway,
-                    Title = "Annulation FedaPay impossible",
-                    Detail = exception.Message
-                });
-            }
         }
 
         reservation.Statut = StatutReservation.Annulee;

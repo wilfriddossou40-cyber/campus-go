@@ -1,3 +1,31 @@
+import { messageForError } from '@/lib/feedback.js'
+
+function normalizeFieldName(name) {
+  return String(name ?? '').replace(/^\$\./, '').replace(/^\w+\./, '').toLowerCase()
+}
+
+function createApiError(response, problem) {
+  const fieldErrors = {}
+  if (problem?.errors && typeof problem.errors === 'object') {
+    for (const [name, value] of Object.entries(problem.errors)) {
+      const messages = Array.isArray(value) ? value.filter(Boolean) : [value]
+      fieldErrors[normalizeFieldName(name)] = messages.map((message) => {
+        if (typeof message !== 'string') return 'Vérifiez cette valeur.'
+        if (/required/i.test(message)) return 'Ce champ est obligatoire.'
+        if (/valid email|valid e-mail/i.test(message)) return 'Saisissez une adresse e-mail valide.'
+        if (/between .* characters|at least .* characters/i.test(message)) return 'La longueur saisie n’est pas valide.'
+        return 'Vérifiez cette valeur.'
+      })
+    }
+  }
+
+  const error = new Error(messageForError({ status: response.status, problem, fieldErrors }))
+  error.status = response.status
+  error.problem = problem
+  error.fieldErrors = fieldErrors
+  return error
+}
+
 async function request(path, options = {}) {
   const response = await fetch(`/api${path}`, {
     credentials: 'include',
@@ -9,19 +37,13 @@ async function request(path, options = {}) {
   })
 
   if (!response.ok) {
-    let message = 'Une erreur est survenue. Réessayez.'
+    let problem = null
     try {
-      const body = await response.json()
-      const validationMessages = body.errors
-        ? Object.values(body.errors).flat().filter(Boolean).join(' ')
-        : ''
-      message = body.detail || validationMessages || body.title || message
+      problem = await response.json()
     } catch {
-      // Keep the default message when the API has no JSON error body.
+      // The shared error mapper uses the status when the API has no JSON body.
     }
-    const error = new Error(message)
-    error.status = response.status
-    throw error
+    throw createApiError(response, problem)
   }
 
   if (response.status === 204) return null
@@ -48,14 +70,11 @@ export const api = {
       body,
     })
     if (!response.ok) {
-      let message = 'L’image n’a pas pu être envoyée.'
+      let problem = null
       try {
-        const problem = await response.json()
-        message = problem.detail || problem.title || message
+        problem = await response.json()
       } catch { /* Keep the upload error shown above. */ }
-      const error = new Error(message)
-      error.status = response.status
-      throw error
+      throw createApiError(response, problem)
     }
     return response.json()
   },

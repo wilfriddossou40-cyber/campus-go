@@ -1,11 +1,23 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowLeft, ArrowRight, CalendarDays, Clock3, CreditCard, Eye, EyeOff, MapPin, Search, Users } from 'lucide-react'
 import { format, parseISO } from 'date-fns'
 import { fr } from 'date-fns/locale'
 import StudentNavbar from '@/components/navigation/StudentNavbar.jsx'
 import StudentFooter from '@/components/navigation/StudentFooter.jsx'
 import CampusGoBrand from '@/components/common/CampusGoBrand.jsx'
+import ConfirmDialog from '@/components/common/ConfirmDialog.jsx'
+import FormErrorSummary from '@/components/common/FormErrorSummary.jsx'
 import { api } from '@/lib/api.js'
+import {
+  feedbackMessages,
+  fieldErrorsFor,
+  messageForError,
+  notifyAfterNavigation,
+  notifyError,
+  notifyErrorMessage,
+  notifySuccess,
+  notifyWarning,
+} from '@/lib/feedback.js'
 import authImage from '../../../maquette/public/acceuilp.png'
 
 const fieldClass = 'mt-2 min-h-12 w-full rounded-xl border border-campus-slate-200 bg-slate-50 px-4 text-sm text-campus-navy-950 outline-none transition focus:border-campus-teal-500 focus:ring-4 focus:ring-campus-teal-500/15'
@@ -51,12 +63,13 @@ function ErrorMessage({ children }) {
 
 export function LoginPage() {
   const [error, setError] = useState('')
+  const [fieldErrors, setFieldErrors] = useState({})
   const [busy, setBusy] = useState(false)
   const [showPassword, setShowPassword] = useState(false)
-  const inscriptionReussie = new URLSearchParams(window.location.search).get('inscription') === 'ok'
   async function submit(event) {
     event.preventDefault()
     setError('')
+    setFieldErrors({})
     setBusy(true)
     const data = new FormData(event.currentTarget)
     try {
@@ -66,17 +79,20 @@ export function LoginPage() {
       })
       const utilisateur = await api.get('/auth/moi')
       const retour = new URLSearchParams(window.location.search).get('retour')
+      notifyAfterNavigation('success', feedbackMessages.loginSuccess)
       window.location.assign(retour?.startsWith('/') && !retour.startsWith('//') ? retour : utilisateur.role === 'Organisateur' ? '/organisateur' : '/reservations')
     } catch (cause) {
-      setError(cause.message)
+      const errors = fieldErrorsFor(cause)
+      setFieldErrors(errors)
+      setError(Object.keys(errors).length ? '' : messageForError(cause, feedbackMessages.loginFailed, 'login'))
     } finally {
       setBusy(false)
     }
   }
   return (
     <AuthFrame title="Connexion" subtitle="Connectez-vous pour retrouver vos sorties et réservations." titleClass="text-center">
-      <form onSubmit={submit} className="mx-auto mt-7 w-full max-w-md space-y-5">
-        {inscriptionReussie && <p role="status" className="rounded-xl bg-campus-teal-50 px-4 py-3 text-sm font-medium text-campus-teal-700">Votre compte est créé. Vous pouvez vous connecter.</p>}
+      <form onSubmit={submit} onChange={() => { setFieldErrors({}); setError('') }} className="mx-auto mt-7 w-full max-w-md space-y-5">
+        <FormErrorSummary errors={fieldErrors} />
         <label className="block text-sm font-semibold">Adresse e-mail ou matricule<input required name="identifiant" autoComplete="username" className={fieldClass} placeholder="exemple@gmail.com" /></label>
         <label className="block text-sm font-semibold">Mot de passe<span className="relative block"><input required name="motDePasse" type={showPassword ? 'text' : 'password'} autoComplete="current-password" className={fieldClass + ' pr-12'} placeholder="Entrez votre mot de passe" /><button type="button" onClick={() => setShowPassword((visible) => !visible)} aria-label={showPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'} aria-pressed={showPassword} className="absolute inset-y-2 right-2 grid size-9 place-items-center rounded-lg text-slate-500 transition hover:bg-campus-teal-50 hover:text-campus-teal-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-campus-teal-700">{showPassword ? <EyeOff size={18} /> : <Eye size={18} />}</button></span></label>
         <ErrorMessage>{error}</ErrorMessage>
@@ -89,15 +105,17 @@ export function LoginPage() {
 
 export function SignupPage() {
   const [error, setError] = useState('')
+  const [fieldErrors, setFieldErrors] = useState({})
   const [busy, setBusy] = useState(false)
   const [showPassword, setShowPassword] = useState(false)
   const [showConfirmation, setShowConfirmation] = useState(false)
   async function submit(event) {
     event.preventDefault()
     setError('')
+    setFieldErrors({})
     const data = new FormData(event.currentTarget)
     if (data.get('motDePasse') !== data.get('confirmation')) {
-      setError('Les mots de passe ne correspondent pas.')
+      setFieldErrors({ confirmation: [feedbackMessages.passwordMismatch] })
       return
     }
     setBusy(true)
@@ -107,16 +125,20 @@ export function SignupPage() {
         email: data.get('email'), filiere: data.get('filiere'), niveau: data.get('niveau'),
         motDePasse: data.get('motDePasse'),
       })
-      window.location.assign('/connexion?inscription=ok')
+      notifyAfterNavigation('success', feedbackMessages.registrationSuccess)
+      window.location.assign('/connexion')
     } catch (cause) {
-      setError(cause.message)
+      const errors = fieldErrorsFor(cause)
+      setFieldErrors(errors)
+      setError(Object.keys(errors).length ? '' : messageForError(cause))
     } finally {
       setBusy(false)
     }
   }
   return (
     <AuthFrame title={"Cr\u00e9er un compte \u00e9tudiant"} titleClass="text-center">
-      <form onSubmit={submit} className="mx-auto mt-7 grid w-full max-w-md gap-x-4 gap-y-4 sm:grid-cols-2">
+      <form onSubmit={submit} onChange={() => { setFieldErrors({}); setError('') }} className="mx-auto mt-7 grid w-full max-w-md gap-x-4 gap-y-4 sm:grid-cols-2">
+        <div className="sm:col-span-2"><FormErrorSummary errors={fieldErrors} /></div>
         <label className="text-sm font-semibold">Nom<input required maxLength="100" name="nom" className={fieldClass} /></label>
         <label className="text-sm font-semibold">Prénom<input required maxLength="100" name="prenom" className={fieldClass} /></label>
         <label className="text-sm font-semibold sm:col-span-2">Matricule<input required maxLength="50" name="matricule" className={fieldClass} placeholder="Ex. ISGG-2026-0418" /></label>
@@ -251,18 +273,22 @@ export function OutingDetailPage({ id }) {
   async function reserve() {
     setBusy(true)
     setError('')
+    let paymentCheckoutRequested = false
     try {
       const reservation = await api.post('/reservations', { sortieId: Number(id) })
       if (reservation.statut === 'EnAttentePaiement') {
+        paymentCheckoutRequested = true
         setPendingReservationId(reservation.id)
         const checkout = await api.post(`/paiements/reservations/${reservation.id}/checkout`)
         window.location.assign(checkout.checkoutUrl)
       } else {
+        notifyAfterNavigation('success', feedbackMessages.reservationCreated)
         window.location.assign('/reservations')
       }
     } catch (cause) {
       if (cause.status === 401) window.location.assign(`/connexion?retour=/sorties/${id}`)
-      else setError(cause.message)
+      else if (paymentCheckoutRequested) setError(messageForError(cause, undefined, 'payment'))
+      else notifyError(cause)
     } finally { setBusy(false) }
   }
   return <StudentLayout><a href="/sorties" className="inline-flex items-center gap-2 text-sm font-semibold text-campus-teal-700"><ArrowLeft size={16} /> Toutes les sorties</a>{error && <ErrorMessage>{error}</ErrorMessage>}{pendingReservationId && error && <button type="button" disabled={busy} onClick={async () => { setBusy(true); setError(''); try { const checkout = await api.post(`/paiements/reservations/${pendingReservationId}/checkout`); window.location.assign(checkout.checkoutUrl) } catch (cause) { setError(cause.message) } finally { setBusy(false) } }} className={`${buttonClass} mt-3`}>Réessayer le paiement <ArrowRight size={16} /></button>}{sortie && <>{sortie.imageUrl && <img src={sortie.imageUrl} alt={`Illustration : ${sortie.titre}`} className="mt-5 h-64 w-full rounded-3xl object-cover sm:h-96" />}<div className="mt-5 rounded-3xl bg-campus-navy-950 px-6 py-12 text-white sm:px-10"><span className="rounded-full border border-white/40 px-3 py-1 text-xs font-semibold">{sortie.typeSortie}</span><h1 className="mt-5 max-w-4xl text-3xl font-semibold tracking-tight sm:text-5xl">{sortie.titre}</h1><p className="mt-4 flex items-center gap-2 text-slate-200"><MapPin size={17} />{sortie.lieu}</p></div><div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px]"><section className="rounded-2xl border border-campus-slate-200 bg-white p-6 sm:p-8"><h2 className="text-xl font-semibold">Présentation de la sortie</h2><p className="mt-4 whitespace-pre-line leading-7 text-slate-600">{sortie.description}</p><h2 className="mt-8 text-xl font-semibold">Informations principales</h2><div className="mt-5 grid gap-5 sm:grid-cols-2"><Fact icon={<CalendarDays size={18} />} label="Date de départ" value={formatDate(sortie.dateSortie)} /><Fact icon={<Clock3 size={18} />} label="Heure de départ" value={sortie.heureDebut} /><Fact icon={<MapPin size={18} />} label="Lieu" value={sortie.lieu} /><Fact icon={<Users size={18} />} label="Public concerné" value={sortie.publicConcerne} /><Fact icon={<CalendarDays size={18} />} label="Date limite de réservation" value={formatDate(sortie.dateLimiteReservation)} /><Fact label="Frais" value={sortie.prix === 0 ? 'Gratuit' : Number(sortie.prix).toLocaleString('fr-FR') + ' FCFA'} /></div></section><aside className="h-fit rounded-2xl border border-campus-slate-200 bg-white p-6 shadow-sm"><p className="text-xs font-bold uppercase tracking-widest text-campus-teal-700">Places disponibles</p><p className="mt-2 text-2xl font-semibold">{sortie.placesDisponibles} sur {sortie.nombrePlaces}</p><div className="mt-4 h-2 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-campus-teal-500" style={{ width: `${Math.max(0, Math.min(100, (sortie.reservationsConfirmees / sortie.nombrePlaces) * 100))}%` }} /></div><p className="mt-5 text-sm text-slate-600">Réservation jusqu’au {formatDate(sortie.dateLimiteReservation)}.</p>{sortie.prix > 0 && <p className="mt-4 rounded-xl bg-amber-50 px-4 py-3 text-sm leading-5 text-amber-900">Sandbox FedaPay utilise Momo Test. Pour simuler un paiement réussi, utilisez 64000001 ou 66000001 si un numéro est demandé. La réservation est confirmée uniquement après validation du paiement.</p>}<button disabled={busy || sortie.placesDisponibles < 1} onClick={reserve} className={`${buttonClass} mt-6 w-full`}>{busy ? 'Ouverture du paiement…' : sortie.prix > 0 ? 'Réserver et payer' : 'Réserver ma place'} <ArrowRight size={17} /></button></aside></div></>}</StudentLayout>
@@ -275,8 +301,10 @@ function Fact({ icon, label, value }) {
 export function ReservationsPage() {
   const [reservations, setReservations] = useState([])
   const [error, setError] = useState('')
-  const [notice, setNotice] = useState('')
+  const notice = ''
   const [paymentBusyId, setPaymentBusyId] = useState(null)
+  const [reservationToCancel, setReservationToCancel] = useState(null)
+  const [cancelling, setCancelling] = useState(false)
   async function load() {
     try { setReservations(await api.get('/reservations/miennes')) }
     catch (cause) { if (cause.status === 401) window.location.assign('/connexion?retour=/reservations'); else setError(cause.message) }
@@ -290,10 +318,19 @@ export function ReservationsPage() {
       })
   }, [])
   async function cancel(id) {
-    setNotice('')
     setError('')
-    try { await api.post(`/reservations/${id}/annuler`); setNotice('La réservation a été annulée.'); await load() }
-    catch (cause) { setError(cause.message) }
+    setCancelling(true)
+    try {
+      await api.post(`/reservations/${id}/annuler`)
+      setReservationToCancel(null)
+      notifySuccess(feedbackMessages.reservationCancelled)
+      await load()
+    } catch (cause) {
+      setReservationToCancel(null)
+      notifyError(cause, undefined, 'paymentCancellation')
+    } finally {
+      setCancelling(false)
+    }
   }
   async function payer(reservationId) {
     setPaymentBusyId(reservationId)
@@ -302,7 +339,7 @@ export function ReservationsPage() {
       const checkout = await api.post(`/paiements/reservations/${reservationId}/checkout`)
       window.location.assign(checkout.checkoutUrl)
     } catch (cause) {
-      setError(cause.message)
+      notifyError(cause, undefined, 'payment')
       setPaymentBusyId(null)
     }
   }
@@ -327,11 +364,21 @@ export function ReservationsPage() {
           <div className="mt-5 flex flex-wrap justify-end gap-2 border-t border-campus-slate-200 pt-4 sm:gap-3">
             <a href={'/sorties/' + reservation.sortieId} className="inline-flex min-h-10 items-center gap-2 rounded-full bg-campus-teal-500 px-4 text-sm font-semibold text-campus-navy-950">Voir les d&#233;tails <ArrowRight size={15} /></a>
             {reservation.statut === 'EnAttentePaiement' && <button disabled={paymentBusyId === reservation.id} onClick={() => payer(reservation.id)} className={buttonClass + ' min-h-10 px-4'}>{paymentBusyId === reservation.id ? 'Ouverture?' : 'Payer maintenant'} <ArrowRight size={15} /></button>}
-            {reservation.statut !== 'Annulee' && (reservation.statut !== 'Confirmee' || reservation.prix === 0) && <button onClick={() => cancel(reservation.id)} className="min-h-10 rounded-full border border-campus-slate-200 px-4 text-sm font-semibold">Annuler</button>}
+            {reservation.statut !== 'Annulee' && (reservation.statut !== 'Confirmee' || reservation.prix === 0) && <button onClick={() => setReservationToCancel(reservation)} className="min-h-10 rounded-full border border-campus-slate-200 px-4 text-sm font-semibold">Annuler</button>}
           </div>
         </article>
       ))}
     </div>
+    <ConfirmDialog
+      open={Boolean(reservationToCancel)}
+      title={feedbackMessages.confirmCancelReservationTitle}
+      description={feedbackMessages.confirmCancelReservation}
+      confirmLabel="Annuler la réservation"
+      danger
+      busy={cancelling}
+      onCancel={() => setReservationToCancel(null)}
+      onConfirm={() => reservationToCancel && cancel(reservationToCancel.id)}
+    />
   </StudentLayout>
 }
 
@@ -356,7 +403,7 @@ export function PaiementsPage() {
       const checkout = await api.post(`/paiements/reservations/${paiement.reservationId}/checkout`)
       window.location.assign(checkout.checkoutUrl)
     } catch (cause) {
-      setError(cause.message)
+      notifyError(cause, undefined, 'payment')
       setBusyId(null)
     }
   }
@@ -375,8 +422,9 @@ export function PaiementsPage() {
 export function PaiementRetourPage() {
   const paiementId = new URLSearchParams(window.location.search).get('paiementId')
   const [resultat, setResultat] = useState(null)
-  const [error, setError] = useState(paiementId ? '' : 'Le retour FedaPay ne contient pas de référence de paiement.')
+  const [error, setError] = useState(paiementId ? '' : feedbackMessages.paymentReferenceMissing)
   const [loading, setLoading] = useState(Boolean(paiementId))
+  const confirmationNotifiee = useRef(false)
   useEffect(() => {
     if (!paiementId) return
     api.get(`/paiements/${paiementId}/verifier`)
@@ -386,8 +434,19 @@ export function PaiementRetourPage() {
   }, [paiementId])
 
   const paye = resultat?.statutPaiement === 'Reussi'
+  const reservationAnnulee = resultat?.statutReservation === 'Annulee'
+  const paiementApresAnnulation = paye && reservationAnnulee
   const enAttente = resultat?.statutPaiement === 'EnAttente'
-  return <StudentLayout><section className="mx-auto mt-12 max-w-2xl rounded-3xl border border-campus-slate-200 bg-white p-7 text-center shadow-sm sm:p-10"><span className={`mx-auto grid size-14 place-items-center rounded-full text-2xl font-bold ${paye ? 'bg-emerald-50 text-emerald-700' : enAttente || loading ? 'bg-amber-50 text-amber-700' : 'bg-red-50 text-red-700'}`}>{loading ? '…' : paye ? '✓' : enAttente ? '…' : '!'}</span><h1 className="mt-5 text-3xl font-semibold">{loading ? 'Vérification du paiement' : paye ? 'Paiement confirmé' : enAttente ? 'Paiement encore en attente' : 'Paiement non confirmé'}</h1><p className="mt-3 leading-6 text-slate-600">{loading ? 'Nous vérifions le statut auprès de FedaPay.' : paye ? 'Votre réservation est confirmée.' : enAttente ? 'La transaction est encore en cours. Consultez vos réservations pour relancer la vérification.' : error || 'La réservation n’a pas été confirmée.'}</p>{error && !loading && <ErrorMessage>{error}</ErrorMessage>}<div className="mt-7 flex flex-wrap justify-center gap-3"><a href="/reservations" className={buttonClass}>Mes réservations</a><a href="/sorties" className={secondaryButton}>Retour aux sorties</a></div></section></StudentLayout>
+  useEffect(() => {
+    if (loading || confirmationNotifiee.current) return
+    if (paiementApresAnnulation) notifyWarning(feedbackMessages.paymentReceivedAfterCancellation)
+    else if (paye) notifySuccess(feedbackMessages.paymentConfirmed)
+    else if (enAttente) notifyWarning(feedbackMessages.paymentPending)
+    else if (resultat?.statutPaiement === 'Annule') notifyWarning(feedbackMessages.paymentCancelled)
+    else if (resultat) notifyErrorMessage(feedbackMessages.paymentFailed)
+    confirmationNotifiee.current = true
+  }, [enAttente, loading, paiementApresAnnulation, paye, resultat])
+  return <StudentLayout><section className="mx-auto mt-12 max-w-2xl rounded-3xl border border-campus-slate-200 bg-white p-7 text-center shadow-sm sm:p-10"><span className={`mx-auto grid size-14 place-items-center rounded-full text-2xl font-bold ${paiementApresAnnulation ? 'bg-amber-50 text-amber-700' : paye ? 'bg-emerald-50 text-emerald-700' : enAttente || loading ? 'bg-amber-50 text-amber-700' : 'bg-red-50 text-red-700'}`}>{loading ? '…' : paye ? '✓' : enAttente ? '…' : '!'}</span><h1 className="mt-5 text-3xl font-semibold">{loading ? 'Vérification du paiement' : paiementApresAnnulation ? 'Paiement reçu après annulation' : paye ? 'Paiement confirmé' : enAttente ? 'Paiement encore en attente' : 'Paiement non confirmé'}</h1><p className="mt-3 leading-6 text-slate-600">{loading ? 'Nous vérifions le statut auprès de FedaPay.' : paiementApresAnnulation ? feedbackMessages.paymentReceivedAfterCancellation : paye ? 'Votre réservation est confirmée.' : enAttente ? 'La transaction est encore en cours. Consultez vos réservations pour relancer la vérification.' : error || 'La réservation n’a pas été confirmée.'}</p>{error && !loading && <ErrorMessage>{error}</ErrorMessage>}<div className="mt-7 flex flex-wrap justify-center gap-3"><a href="/reservations" className={buttonClass}>Mes réservations</a><a href="/sorties" className={secondaryButton}>Retour aux sorties</a></div></section></StudentLayout>
 }
 
 function StatusBadge({ status }) {

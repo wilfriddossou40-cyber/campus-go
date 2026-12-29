@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using Microsoft.AspNetCore.Hosting;
 using CampusGo.API.Configuration;
 using CampusGo.API.Data;
 using CampusGo.API.Dtos;
@@ -17,7 +18,8 @@ namespace CampusGo.API.Controllers;
 public sealed class PaiementsController(
     CampusGoDbContext db,
     FedaPayService fedaPay,
-    IOptions<FedaPayOptions> options) : ControllerBase
+    IOptions<FedaPayOptions> options,
+    IWebHostEnvironment environment) : ControllerBase
 {
     [HttpGet("miennes")]
     [ProducesResponseType(typeof(IEnumerable<PaiementHistoriqueResponse>), StatusCodes.Status200OK)]
@@ -68,6 +70,20 @@ public sealed class PaiementsController(
         if (reservation.Sortie.Statut != StatutSortie.Publiee)
             return Conflit("Paiement indisponible", "Cette sortie n’accepte plus de paiements.");
 
+        var frontendBaseUrl = options.Value.FrontendBaseUrl?.TrimEnd('/') ?? string.Empty;
+        if (!Uri.TryCreate(frontendBaseUrl, UriKind.Absolute, out var frontendUri)
+            || (environment.IsDevelopment()
+                ? frontendUri.Scheme is not ("http" or "https")
+                : frontendUri.Scheme != Uri.UriSchemeHttps || frontendUri.IsLoopback))
+        {
+            return StatusCode(StatusCodes.Status503ServiceUnavailable, new ProblemDetails
+            {
+                Status = StatusCodes.Status503ServiceUnavailable,
+                Title = "Adresse de retour du paiement indisponible",
+                Detail = "Configurez FedaPay:FrontendBaseUrl avec l’adresse publique du site."
+            });
+        }
+
         var paiement = reservation.Paiement ?? new Paiement
         {
             Reservation = reservation,
@@ -80,14 +96,14 @@ public sealed class PaiementsController(
             db.Paiements.Add(paiement);
             await db.SaveChangesAsync(cancellationToken);
         }
-        if (paiement.Statut == StatutPaiement.Reussi)
-            return Ok(new PaiementCheckoutResponse(paiement.Id, UrlRetour(paiement.Id)));
-
         try
         {
+            if (paiement.Statut == StatutPaiement.Reussi)
+                return Ok(new PaiementCheckoutResponse(paiement.Id, UrlRetour(paiement.Id, frontendBaseUrl)));
+
             if (string.IsNullOrWhiteSpace(paiement.IdentifiantTransaction))
             {
-                var callback = UrlRetour(paiement.Id);
+                var callback = UrlRetour(paiement.Id, frontendBaseUrl);
                 var identifiant = await fedaPay.CreerTransactionAsync(
                     paiement, reservation, callback, cancellationToken);
                 paiement.IdentifiantTransaction = identifiant;
@@ -107,7 +123,7 @@ public sealed class PaiementsController(
                     await db.SaveChangesAsync(cancellationToken);
                     await ActualiserStatutSortieAsync(reservation.Sortie, cancellationToken);
                     await db.SaveChangesAsync(cancellationToken);
-                    return Ok(new PaiementCheckoutResponse(paiement.Id, UrlRetour(paiement.Id)));
+                    return Ok(new PaiementCheckoutResponse(paiement.Id, UrlRetour(paiement.Id, frontendBaseUrl)));
                 }
             }
 
@@ -203,8 +219,8 @@ public sealed class PaiementsController(
 
     private int IdEtudiantConnecte => int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
 
-    private string UrlRetour(int paiementId) =>
-        $"{options.Value.FrontendBaseUrl.TrimEnd('/')}/paiement/retour?paiementId={paiementId}";
+    private static string UrlRetour(int paiementId, string frontendBaseUrl) =>
+        $"{frontendBaseUrl}/paiement/retour?paiementId={paiementId}";
 
     private async Task ActualiserStatutSortieAsync(Sortie sortie, CancellationToken cancellationToken)
     {

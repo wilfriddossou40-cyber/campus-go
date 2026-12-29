@@ -4,6 +4,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import CampusGoBrand from '@/components/common/CampusGoBrand.jsx'
 import { publicNavigationLinks } from '@/components/navigation/publicNavigation.js'
 import { api } from '@/lib/api.js'
+import { feedbackMessages, notifyAfterNavigation, notifyError } from '@/lib/feedback.js'
 
 const linkClass = 'rounded-sm border-b border-transparent py-2 text-sm font-semibold tracking-[0.01em] text-slate-300 transition-colors hover:border-campus-teal-500 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-campus-teal-500 motion-reduce:transition-none'
 
@@ -23,8 +24,10 @@ export default function PublicNavbar() {
   async function logout() {
     try {
       await api.post('/auth/deconnexion')
-    } finally {
+      notifyAfterNavigation('success', feedbackMessages.logoutSuccess)
       window.location.assign('/')
+    } catch (error) {
+      notifyError(error)
     }
   }
 

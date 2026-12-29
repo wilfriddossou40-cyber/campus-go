@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { LogOut, Menu, X } from 'lucide-react'
 import CampusGoBrand from '@/components/common/CampusGoBrand.jsx'
 import { api } from '@/lib/api.js'
+import { feedbackMessages, notifyAfterNavigation, notifyError } from '@/lib/feedback.js'
 
 const studentLinks = [
   { label: 'Découvrir les sorties', href: '/sorties' },
@@ -23,8 +24,10 @@ export default function StudentNavbar() {
   async function logout() {
     try {
       await api.post('/auth/deconnexion')
-    } finally {
+      notifyAfterNavigation('success', feedbackMessages.logoutSuccess)
       window.location.assign('/')
+    } catch (error) {
+      notifyError(error)
     }
   }
 

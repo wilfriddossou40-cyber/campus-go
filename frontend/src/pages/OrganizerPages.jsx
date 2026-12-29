@@ -3,7 +3,10 @@ import { ArrowLeft, ArrowRight, Ban, CalendarDays, Check, ClipboardList, Clock3,
 import { format, parseISO } from 'date-fns'
 import { fr } from 'date-fns/locale'
 import CampusGoBrand from '@/components/common/CampusGoBrand.jsx'
+import ConfirmDialog from '@/components/common/ConfirmDialog.jsx'
+import FormErrorSummary from '@/components/common/FormErrorSummary.jsx'
 import { api } from '@/lib/api.js'
+import { feedbackMessages, fieldErrorsFor, messageForError, notifyAfterNavigation, notifyError, notifySuccess } from '@/lib/feedback.js'
 
 const primaryButton = 'inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-campus-teal-500 px-5 text-sm font-semibold text-campus-navy-950 transition hover:-translate-y-0.5 hover:bg-campus-teal-300 disabled:cursor-wait disabled:opacity-60'
 const secondaryButton = 'inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-campus-slate-200 bg-white px-5 text-sm font-semibold text-campus-navy-950 transition hover:border-campus-teal-500 hover:bg-campus-teal-50 disabled:opacity-60'
@@ -39,8 +42,13 @@ function OrganizerLayout({ children, active = 'dashboard' }) {
   }, [])
 
   async function logout() {
-    try { await api.post('/auth/deconnexion') }
-    finally { window.location.assign('/') }
+    try {
+      await api.post('/auth/deconnexion')
+      notifyAfterNavigation('success', feedbackMessages.logoutSuccess)
+      window.location.assign('/')
+    } catch (error) {
+      notifyError(error)
+    }
   }
 
   const links = [
@@ -231,6 +239,7 @@ export function OrganizerOutingsPage() {
   const [search, setSearch] = useState('')
   const [status, setStatus] = useState('Toutes')
   const [busyId, setBusyId] = useState(null)
+  const [confirmation, setConfirmation] = useState(null)
   async function refresh() {
     try { setSorties(await api.get('/sorties/mes-sorties')); setError('') }
     catch (cause) { setError(cause.message) }
@@ -245,21 +254,80 @@ export function OrganizerOutingsPage() {
     return matchesSearch && (status === 'Toutes' || sortie.statut === status)
   }), [sorties, search, status])
 
-  async function action(id, actionName, confirmText) {
-    if (confirmText && !window.confirm(confirmText)) return
+  async function action(id, actionName) {
     setBusyId(id)
     try {
       if (actionName === 'publier' || actionName === 'annuler') await api.post(`/sorties/${id}/${actionName}`)
       else await api.delete(`/sorties/${id}`)
+      const successMessage = {
+        publier: feedbackMessages.outingPublished,
+        annuler: feedbackMessages.outingCancelled,
+        supprimer: feedbackMessages.outingDeleted,
+      }[actionName]
+      notifySuccess(successMessage)
+      setConfirmation(null)
       await refresh()
-    } catch (cause) { setError(cause.message) }
+    } catch (cause) {
+      notifyError(cause)
+    }
     finally { setBusyId(null) }
+  }
+
+  function askConfirmation(sortie, actionName) {
+    const isDelete = actionName === 'supprimer'
+    setConfirmation({
+      id: sortie.id,
+      actionName,
+      title: isDelete ? feedbackMessages.confirmDeleteOutingTitle : feedbackMessages.confirmCancelOutingTitle,
+      description: isDelete
+        ? sortie.statut === 'Annulee'
+          ? feedbackMessages.confirmDeleteCancelledOuting
+          : feedbackMessages.confirmDeleteDraft
+        : feedbackMessages.confirmCancelOuting,
+      confirmLabel: isDelete ? 'Supprimer la sortie' : 'Annuler la sortie',
+    })
   }
 
   return <OrganizerLayout active="sorties"><div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end"><div><p className="text-xs font-bold uppercase tracking-[0.18em] text-campus-teal-700">Espace organisateur · ISGG</p><h1 className="mt-2 text-4xl font-semibold tracking-tight">Mes sorties</h1><p className="mt-3 text-slate-600">Consultez et gérez les sorties académiques que vous organisez.</p></div><a href="/organisateur/sorties/nouveau" className={primaryButton}><Plus size={17} /> Créer une sortie</a></div>
     <ErrorBanner message={error} />
     <div className="mt-7 grid gap-3 rounded-2xl border border-campus-slate-200 bg-white p-4 md:grid-cols-[minmax(220px,1fr)_220px]"><label className="relative"><span className="sr-only">Rechercher par titre ou lieu</span><Search size={17} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500" /><input value={search} onChange={(event) => setSearch(event.target.value)} className={`${inputClass} mt-0 pl-11`} placeholder="Rechercher par titre ou lieu…" /></label><select value={status} onChange={(event) => setStatus(event.target.value)} className={`${inputClass} mt-0`} aria-label="Filtrer par statut"><option value="Toutes">Statut : Tous</option><option value="Brouillon">Brouillon</option><option value="Publiee">Publiée</option><option value="Complete">Complète</option><option value="Annulee">Annulée</option><option value="Terminee">Terminée</option></select></div>
-    {filtered.length === 0 && !error ? <div className="mt-6 rounded-2xl border border-campus-slate-200 bg-white p-9 text-center text-sm text-slate-600">{sorties.length ? 'Aucune sortie ne correspond à ces critères.' : 'Aucune sortie pour le moment. Créez votre première sortie.'}</div> : <div className="mt-6 grid gap-5 lg:grid-cols-2">{filtered.map((sortie) => <article key={sortie.id} className="overflow-hidden rounded-2xl border border-campus-slate-200 bg-white shadow-[0_8px_24px_rgba(16,38,63,0.04)]">{sortie.imageUrl && <img src={sortie.imageUrl} alt={`Illustration : ${sortie.titre}`} className="h-48 w-full object-cover" />}<div className="flex items-start justify-between gap-4 border-b border-campus-slate-200 bg-linear-to-r from-campus-navy-950 to-campus-navy-900 px-5 py-5 text-white"><div><p className="text-xs font-semibold uppercase tracking-widest text-campus-teal-300">{sortie.typeSortie}</p><h2 className="mt-2 text-xl font-semibold leading-snug">{sortie.titre}</h2></div><StatusBadge status={sortie.statut} /></div><div className="p-5"><p className="flex items-center gap-2 text-sm text-slate-600"><CalendarDays size={16} className="text-campus-teal-700" />{dateLabel(sortie.dateSortie)} <span className="mx-1">·</span><MapPin size={16} className="text-campus-teal-700" />{sortie.lieu}</p><p className="mt-4 line-clamp-2 text-sm leading-6 text-slate-600">{sortie.description}</p><div className="mt-4 grid grid-cols-2 gap-3 rounded-xl bg-slate-50 p-4 text-sm"><div><span className="text-xs text-slate-500">Places</span><p className="mt-1 font-semibold">{sortie.nombrePlaces}</p></div><div><span className="text-xs text-slate-500">Frais</span><p className="mt-1 font-semibold">{sortie.prix === 0 ? 'Gratuit' : `${Number(sortie.prix).toLocaleString('fr-FR')} FCFA`}</p></div></div><div className="mt-5 flex flex-wrap items-center gap-2 border-t border-campus-slate-200 pt-4"><a href={`/organisateur/sorties/${sortie.id}/modifier`} className={secondaryButton}><Pencil size={15} /> Modifier</a><a href={`/organisateur/sorties/${sortie.id}/participants`} className={secondaryButton}><Users size={15} /> Participants</a>{sortie.statut === 'Brouillon' && <button type="button" disabled={busyId === sortie.id} onClick={() => action(sortie.id, 'publier')} className={primaryButton}><Send size={15} /> Publier</button>}{['Brouillon', 'Publiee', 'Complete'].includes(sortie.statut) && <button type="button" disabled={busyId === sortie.id} onClick={() => action(sortie.id, 'annuler', 'Annuler cette sortie ?')} className={dangerButton}><Ban size={15} /> Annuler</button>}{['Brouillon', 'Annulee'].includes(sortie.statut) && <button type="button" disabled={busyId === sortie.id} onClick={() => action(sortie.id, 'supprimer', sortie.statut === 'Annulee' ? 'Cette suppression efface aussi les reservations et paiements locaux. Aucun remboursement ne sera effectué automatiquement. Continuer ?' : 'Supprimer ce brouillon ?')} className={`${dangerButton} ml-auto`}><Trash2 size={15} /> Supprimer</button>}</div></div></article>)}</div>}
+    {filtered.length === 0 && !error ? (
+      <div className="mt-6 rounded-2xl border border-campus-slate-200 bg-white p-9 text-center text-sm text-slate-600">
+        {sorties.length ? 'Aucune sortie ne correspond à ces critères.' : 'Aucune sortie pour le moment. Créez votre première sortie.'}
+      </div>
+    ) : (
+      <div className="mt-6 grid gap-5 lg:grid-cols-2">
+        {filtered.map((sortie) => <article key={sortie.id} className="overflow-hidden rounded-2xl border border-campus-slate-200 bg-white shadow-[0_8px_24px_rgba(16,38,63,0.04)]">
+          {sortie.imageUrl && <img src={sortie.imageUrl} alt={`Illustration : ${sortie.titre}`} className="h-48 w-full object-cover" />}
+          <div className="flex items-start justify-between gap-4 border-b border-campus-slate-200 bg-linear-to-r from-campus-navy-950 to-campus-navy-900 px-5 py-5 text-white">
+            <div><p className="text-xs font-semibold uppercase tracking-widest text-campus-teal-300">{sortie.typeSortie}</p><h2 className="mt-2 text-xl font-semibold leading-snug">{sortie.titre}</h2></div>
+            <StatusBadge status={sortie.statut} />
+          </div>
+          <div className="p-5">
+            <p className="flex items-center gap-2 text-sm text-slate-600"><CalendarDays size={16} className="text-campus-teal-700" />{dateLabel(sortie.dateSortie)} <span className="mx-1">·</span><MapPin size={16} className="text-campus-teal-700" />{sortie.lieu}</p>
+            <p className="mt-4 line-clamp-2 text-sm leading-6 text-slate-600">{sortie.description}</p>
+            <div className="mt-4 grid grid-cols-2 gap-3 rounded-xl bg-slate-50 p-4 text-sm"><div><span className="text-xs text-slate-500">Places</span><p className="mt-1 font-semibold">{sortie.nombrePlaces}</p></div><div><span className="text-xs text-slate-500">Frais</span><p className="mt-1 font-semibold">{sortie.prix === 0 ? 'Gratuit' : `${Number(sortie.prix).toLocaleString('fr-FR')} FCFA`}</p></div></div>
+            <div className="mt-5 flex flex-wrap items-center gap-2 border-t border-campus-slate-200 pt-4">
+              <a href={`/organisateur/sorties/${sortie.id}/modifier`} className={secondaryButton}><Pencil size={15} /> Modifier</a>
+              <a href={`/organisateur/sorties/${sortie.id}/participants`} className={secondaryButton}><Users size={15} /> Participants</a>
+              {sortie.statut === 'Brouillon' && <button type="button" disabled={busyId === sortie.id} onClick={() => action(sortie.id, 'publier')} className={primaryButton}><Send size={15} /> Publier</button>}
+              {['Brouillon', 'Publiee', 'Complete'].includes(sortie.statut) && <button type="button" disabled={busyId === sortie.id} onClick={() => askConfirmation(sortie, 'annuler')} className={dangerButton}><Ban size={15} /> Annuler</button>}
+              {['Brouillon', 'Annulee'].includes(sortie.statut) && <button type="button" disabled={busyId === sortie.id} onClick={() => askConfirmation(sortie, 'supprimer')} className={`${dangerButton} ml-auto`}><Trash2 size={15} /> Supprimer</button>}
+            </div>
+          </div>
+        </article>)}
+      </div>
+    )}
+    <ConfirmDialog
+      open={Boolean(confirmation)}
+      title={confirmation?.title ?? ''}
+      description={confirmation?.description ?? ''}
+      confirmLabel={confirmation?.confirmLabel ?? 'Confirmer'}
+      danger
+      busy={busyId !== null}
+      onCancel={() => setConfirmation(null)}
+      onConfirm={() => confirmation && action(confirmation.id, confirmation.actionName)}
+    />
   </OrganizerLayout>
 }
 
@@ -298,8 +366,9 @@ export function OrganizerParticipantsPage({ id }) {
       )
       setParticipants((current) => current.map((item) =>
         item.reservationId === updated.reservationId ? updated : item))
+      notifySuccess(presence === 'Present' ? feedbackMessages.presenceSetPresent : feedbackMessages.presenceSetAbsent)
     } catch (cause) {
-      setError(cause.message)
+      notifyError(cause)
     } finally {
       setBusyId(null)
     }
@@ -366,6 +435,7 @@ export function OrganizerOutingFormPage({ id }) {
   const [sortie, setSortie] = useState(null)
   const [form, setForm] = useState(emptyForm)
   const [error, setError] = useState('')
+  const [fieldErrors, setFieldErrors] = useState({})
   const [busy, setBusy] = useState(false)
   const [loading, setLoading] = useState(editing)
   const [imageUrl, setImageUrl] = useState(null)
@@ -380,7 +450,10 @@ export function OrganizerOutingFormPage({ id }) {
     if (!editing) return
     api.get('/sorties/mes-sorties').then((sorties) => {
       const found = sorties.find((item) => item.id === Number(id))
-      if (!found) throw new Error('Cette sortie est introuvable ou ne vous appartient pas.')
+      if (!found) {
+        setError(feedbackMessages.outingMissing)
+        return
+      }
       setSortie(found)
       setForm(initialForm(found))
       setImageUrl(found.imageUrl)
@@ -390,6 +463,12 @@ export function OrganizerOutingFormPage({ id }) {
   function change(event) {
     const { name, value } = event.target
     setForm((current) => ({ ...current, [name]: value }))
+    setFieldErrors((current) => {
+      const next = { ...current }
+      delete next[name.toLowerCase()]
+      return next
+    })
+    setError('')
   }
 
   function chooseImage(file) {
@@ -403,6 +482,7 @@ export function OrganizerOutingFormPage({ id }) {
     event.preventDefault()
     const publish = event.nativeEvent.submitter?.value === 'publish'
     setError('')
+    setFieldErrors({})
     setBusy(true)
     const formElement = event.currentTarget instanceof HTMLFormElement
       ? event.currentTarget
@@ -429,15 +509,19 @@ export function OrganizerOutingFormPage({ id }) {
       if (publish && saved.statut === 'Brouillon') {
         await api.post(`/sorties/${saved.id}/publier`)
       }
+      notifyAfterNavigation('success', publish
+        ? feedbackMessages.outingPublished
+        : editing ? feedbackMessages.outingUpdated : feedbackMessages.outingCreated)
       window.location.assign('/organisateur/sorties')
     } catch (cause) {
-      setError(cause.message)
-      if (!editing && cause.status === 409) setError(`${cause.message} Vérifiez les dates de départ et de réservation.`)
+      const errors = fieldErrorsFor(cause)
+      setFieldErrors(errors)
+      setError(Object.keys(errors).length ? '' : messageForError(cause))
     } finally { setBusy(false) }
   }
 
   return <OrganizerLayout active="sorties">{loading ? <p className="py-20 text-center text-sm text-slate-500">Chargement de la sortie…</p> : <><a href="/organisateur/sorties" className="inline-flex items-center gap-2 text-sm font-semibold text-campus-teal-700"><ArrowLeft size={16} /> Mes sorties</a><div className="mx-auto mt-4 max-w-4xl"><p className="text-xs font-bold uppercase tracking-[0.18em] text-campus-teal-700">Espace organisateur · ISGG</p><h1 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">{editing ? 'Modifier une sortie' : 'Créer une sortie'}</h1><p className="mt-2 text-sm text-slate-600">Renseignez les informations utiles aux étudiants.</p><ErrorBanner message={error} />
-    <form onSubmit={submit} className="mt-6 rounded-2xl border border-campus-slate-200 bg-white p-5 shadow-sm sm:p-8"><FormSection title="Informations générales"><div className="grid gap-5 sm:grid-cols-2"><Field label="Titre de la sortie"><input required maxLength="150" name="titre" value={form.titre} onChange={change} className={inputClass} placeholder="Ex. Visite du Port autonome de Cotonou" /></Field><Field label="Type de sortie"><select required name="typeSortie" value={form.typeSortie} onChange={change} className={inputClass}><option value="">Choisir un type</option><option>Visite académique</option><option>Voyage d’étude</option><option>Conférence</option><option>Excursion</option><option>Autre</option></select></Field><Field label="Lieu de la sortie" className="sm:col-span-2"><input required maxLength="200" name="lieu" value={form.lieu} onChange={change} className={inputClass} placeholder="Ex. Port autonome de Cotonou, Bénin" /></Field><Field label="Description détaillée" className="sm:col-span-2"><textarea required name="description" value={form.description} onChange={change} rows="5" className={`${inputClass} py-3`} placeholder="Objectifs pédagogiques, programme et consignes utiles aux étudiants…" /></Field></div></FormSection>
+    <form onSubmit={submit} className="mt-6 rounded-2xl border border-campus-slate-200 bg-white p-5 shadow-sm sm:p-8"><FormErrorSummary errors={fieldErrors} /><FormSection title="Informations générales"><div className="grid gap-5 sm:grid-cols-2"><Field label="Titre de la sortie"><input required maxLength="150" name="titre" value={form.titre} onChange={change} className={inputClass} placeholder="Ex. Visite du Port autonome de Cotonou" /></Field><Field label="Type de sortie"><select required name="typeSortie" value={form.typeSortie} onChange={change} className={inputClass}><option value="">Choisir un type</option><option>Visite académique</option><option>Voyage d’étude</option><option>Conférence</option><option>Excursion</option><option>Autre</option></select></Field><Field label="Lieu de la sortie" className="sm:col-span-2"><input required maxLength="200" name="lieu" value={form.lieu} onChange={change} className={inputClass} placeholder="Ex. Port autonome de Cotonou, Bénin" /></Field><Field label="Description détaillée" className="sm:col-span-2"><textarea required name="description" value={form.description} onChange={change} rows="5" className={`${inputClass} py-3`} placeholder="Objectifs pédagogiques, programme et consignes utiles aux étudiants…" /></Field></div></FormSection>
       <FormSection title="Image de la sortie"><div className="grid gap-5 sm:grid-cols-[minmax(0,1fr)_minmax(220px,0.8fr)] sm:items-start"><Field label="Ajouter une image (JPG, PNG ou WebP, 5 Mo maximum)"><input type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => { const file = event.target.files?.[0] ?? null; chooseImage(file); if (file) setImageRemoved(false) }} className={`${inputClass} bg-white file:mr-4 file:rounded-full file:border-0 file:bg-campus-teal-50 file:px-4 file:py-2 file:text-xs file:font-semibold file:text-campus-teal-700`} /><span className="mt-2 block text-xs text-slate-500">L’image apparaîtra sur la fiche publique de la sortie.</span></Field>{(imagePreview || (!imageRemoved && imageUrl)) && <div className="relative overflow-hidden rounded-2xl border border-campus-slate-200"><img src={imagePreview || imageUrl} alt="Aperçu de l’image de la sortie" className="h-48 w-full object-cover" /><button type="button" onClick={() => { chooseImage(null); setImageRemoved(true); setImageUrl(null) }} className="absolute right-3 top-3 rounded-full bg-white px-3 py-2 text-xs font-semibold text-red-700 shadow">Retirer l’image</button></div>}</div></FormSection>
       <FormSection title="Date et organisation"><div className="grid gap-5 sm:grid-cols-2"><Field label="Date de départ"><input required type="date" name="dateSortie" value={form.dateSortie} onChange={change} className={inputClass} /></Field><Field label="Heure de départ"><input required type="time" name="heureDebut" value={form.heureDebut} onChange={change} className={inputClass} /></Field><Field label="Date de retour"><input type="date" name="dateRetour" value={form.dateRetour} onChange={change} className={inputClass} /></Field><Field label="Heure de retour"><input type="time" name="heureFin" value={form.heureFin} onChange={change} className={inputClass} /></Field><Field label="Date limite de réservation"><input required type="date" name="dateLimiteReservation" value={form.dateLimiteReservation} onChange={change} className={inputClass} /></Field></div></FormSection>
       <FormSection title="Participants"><div className="grid gap-5 sm:grid-cols-2"><Field label="Nombre total de places"><input required type="number" min="1" max="100000" name="nombrePlaces" value={form.nombrePlaces} onChange={change} className={inputClass} placeholder="Ex. 40" /></Field><Field label="Public concerné"><input required maxLength="150" name="publicConcerne" value={form.publicConcerne} onChange={change} className={inputClass} placeholder="Ex. GI, GC et GE · niveaux 1 à 3" /></Field></div></FormSection>
