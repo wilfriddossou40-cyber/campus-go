@@ -190,6 +190,13 @@ public sealed class SortiesController(CampusGoDbContext db, IWebHostEnvironment 
             .Include(reservation => reservation.Paiement)
             .Where(reservation => reservation.SortieId == id)
             .ToListAsync();
+        if (sortie.Statut == StatutSortie.Brouillon && reservations.Count > 0)
+        {
+            return Conflit(
+                "Suppression impossible",
+                "Un brouillon associé à des réservations ne peut pas être supprimé.");
+        }
+
         db.Paiements.RemoveRange(reservations
             .Where(reservation => reservation.Paiement is not null)
             .Select(reservation => reservation.Paiement!));
