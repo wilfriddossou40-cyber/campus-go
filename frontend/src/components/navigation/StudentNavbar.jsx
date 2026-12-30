@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+﻿import { useEffect, useState } from 'react'
 import { LogOut, Menu, X } from 'lucide-react'
 import CampusGoBrand from '@/components/common/CampusGoBrand.jsx'
 import { api } from '@/lib/api.js'
@@ -57,12 +57,12 @@ export default function StudentNavbar() {
         <div className="hidden items-center gap-3 lg:flex">
           {user ? (
             <>
-              <div className="inline-flex min-h-11 max-w-56 items-center gap-2.5 rounded-full border border-white/10 bg-white/5 py-1 pl-1.5 pr-4">
+              <a href="/profil" title="Profil" className="inline-flex min-h-11 max-w-56 items-center gap-2.5 rounded-full border border-white/10 bg-white/5 py-1 pl-1.5 pr-4">
                 <span aria-hidden="true" className="grid size-8 shrink-0 place-items-center rounded-full border border-campus-teal-500/40 bg-campus-teal-500/10 text-sm font-semibold text-campus-teal-300">
                   {initials}
                 </span>
                 <span className="truncate text-sm font-semibold">{displayName}</span>
-              </div>
+              </a>
               <span aria-hidden="true" className="mx-1 h-6 w-px bg-white/15" />
               <button onClick={logout} className="inline-flex min-h-10 items-center gap-2 rounded-full px-3 text-sm font-semibold text-slate-300 transition hover:bg-white/5 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-campus-teal-500" type="button">
                 <LogOut aria-hidden="true" size={16} />
@@ -92,10 +92,10 @@ export default function StudentNavbar() {
       {menuOpen && (
         <nav id="student-mobile-navigation" aria-label="Navigation etudiant mobile" className="border-t border-white/10 px-5 pb-5 pt-3 sm:px-8 lg:hidden">
           {user && (
-            <div className="mb-3 flex items-center gap-3 rounded-2xl border border-white/10 bg-white/5 p-3">
+            <a href="/profil" title="Profil" className="mb-3 flex items-center gap-3 rounded-2xl border border-white/10 bg-white/5 p-3">
               <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-full border border-campus-teal-500/40 bg-campus-teal-500/10 text-sm font-semibold text-campus-teal-300">{initials}</span>
               <span className="min-w-0"><span className="block text-[11px] font-semibold uppercase tracking-wider text-slate-400">Espace &eacute;tudiant</span><span className="mt-0.5 block truncate text-sm font-semibold">{displayName}</span></span>
-            </div>
+            </a>
           )}
           <div className="flex flex-col">
             {studentLinks.map((link) => (

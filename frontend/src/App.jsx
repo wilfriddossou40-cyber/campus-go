@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+﻿import { useEffect, useState } from 'react'
+import ProfilePage from '@/pages/ProfilePage.jsx'
 import HomePage from '@/pages/public/HomePage.jsx'
 import { OrganizerDashboardPage, OrganizerOutingFormPage, OrganizerOutingsPage, OrganizerParticipantsPage } from '@/pages/OrganizerPages.jsx'
 import { api } from '@/lib/api.js'
@@ -38,6 +39,8 @@ export default function App() {
   const path = window.location.pathname
   if (path === '/connexion') return <LoginPage />
   if (path === '/inscription') return <SignupPage />
+  if (path === '/profil') return <ProfilePage role="Etudiant" />
+  if (path === '/organisateur/profil') return <ProfilePage role="Organisateur" />
   if (path === '/sorties') return <StudentAccess><OutingsPage /></StudentAccess>
   if (path === '/reservations') return <ReservationsPage />
   if (path === '/paiements') return <PaiementsPage />
