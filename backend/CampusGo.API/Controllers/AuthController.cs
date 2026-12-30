@@ -89,20 +89,40 @@ public sealed class AuthController(
         {
             return Unauthorized();
         }
-
         var email = request.Email.Trim().ToLowerInvariant();
+
+        if (email != utilisateur.Email
+            && passwordHasher.VerifyHashedPassword(utilisateur, utilisateur.MotDePasseHash,
+                request.MotDePasseActuel ?? "") == PasswordVerificationResult.Failed)
+        {
+            return BadRequest(new ProblemDetails
+            {
+                Status = StatusCodes.Status400BadRequest,
+                Title = "Mot de passe incorrect",
+                Detail = "Saisissez votre mot de passe actuel pour changer d'e-mail."
+            });
+        }
+
         if (await db.Utilisateurs.AnyAsync(u => u.Email == email && u.Id != utilisateur.Id))
         {
             return EmailDejaUtilise();
         }
 
-        // Seuls les champs autorisés sont modifiés. Le rôle, le matricule, l'identifiant,
-        // la date de création, la version de session et le hash ne viennent jamais du client.
-        utilisateur.Nom = request.Nom.Trim();
-        utilisateur.Prenom = request.Prenom.Trim();
+        // Seul l'organisateur peut modifier son nom et son prénom.
+        if (utilisateur.Role == RoleUtilisateur.Organisateur)
+        {
+            if (string.IsNullOrWhiteSpace(request.Nom) || string.IsNullOrWhiteSpace(request.Prenom))
+            {
+                ModelState.AddModelError(nameof(request.Nom), "Le nom et le prénom sont obligatoires.");
+                return ValidationProblem(ModelState);
+            }
+
+            utilisateur.Nom = request.Nom.Trim();
+            utilisateur.Prenom = request.Prenom.Trim();
+        }
+
         utilisateur.Email = email;
-        utilisateur.Filiere = request.Filiere.Trim();
-        utilisateur.Niveau = request.Niveau.Trim();
+
 
         try
         {

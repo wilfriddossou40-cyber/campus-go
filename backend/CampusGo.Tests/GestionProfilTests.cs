@@ -1,4 +1,4 @@
-using System.Net;
+﻿using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using CampusGo.API.Data;
@@ -99,7 +99,7 @@ public sealed class GestionProfilTests : IDisposable
         ["prenom"] = "Alice",
         ["email"] = "alice.martin@example.com",
         ["filiere"] = "Génie logiciel",
-        ["niveau"] = "M2"
+        ["niveau"] = "M2", ["motDePasseActuel"] = MotDePasse
     };
 
     private static Dictionary<string, object?> RequeteMotDePasse(
@@ -264,20 +264,20 @@ public sealed class GestionProfilTests : IDisposable
         var json = await response.Content.ReadAsStringAsync();
         var racine = LireProfilSansDonneesSensibles(json);
         Assert.Equal(etudiant.Id, racine.GetProperty("id").GetInt32());
-        Assert.Equal("Martin", racine.GetProperty("nom").GetString());
-        Assert.Equal("Alice", racine.GetProperty("prenom").GetString());
+        Assert.Equal("Dupont", racine.GetProperty("nom").GetString());
+        Assert.Equal("Jean", racine.GetProperty("prenom").GetString());
         Assert.Equal("alice.martin@example.com", racine.GetProperty("email").GetString());
-        Assert.Equal("Génie logiciel", racine.GetProperty("filiere").GetString());
-        Assert.Equal("M2", racine.GetProperty("niveau").GetString());
+        Assert.Equal("Informatique", racine.GetProperty("filiere").GetString());
+        Assert.Equal("L3", racine.GetProperty("niveau").GetString());
         Assert.Equal("Etudiant", racine.GetProperty("role").GetString());
         Assert.Equal("ETU-2026-001", racine.GetProperty("matricule").GetString());
 
         var modifie = await LireUtilisateurAsync(etudiant.Id);
-        Assert.Equal("Martin", modifie.Nom);
-        Assert.Equal("Alice", modifie.Prenom);
+        Assert.Equal("Dupont", modifie.Nom);
+        Assert.Equal("Jean", modifie.Prenom);
         Assert.Equal("alice.martin@example.com", modifie.Email);
-        Assert.Equal("Génie logiciel", modifie.Filiere);
-        Assert.Equal("M2", modifie.Niveau);
+        Assert.Equal("Informatique", modifie.Filiere);
+        Assert.Equal("L3", modifie.Niveau);
         Assert.Equal("ETU-2026-001", modifie.Matricule);
         Assert.Equal(RoleUtilisateur.Etudiant, modifie.Role);
         Assert.Equal(etudiant.DateCreation, modifie.DateCreation);
@@ -386,7 +386,7 @@ public sealed class GestionProfilTests : IDisposable
         Assert.Equal(autre.DateCreation, autreApres.DateCreation);
 
         var etudiantApres = await LireUtilisateurAsync(etudiant.Id);
-        Assert.Equal("Martin", etudiantApres.Nom);
+        Assert.Equal("Dupont", etudiantApres.Nom);
     }
 
     [Fact]
@@ -416,12 +416,8 @@ public sealed class GestionProfilTests : IDisposable
     }
 
     [Theory]
-    [InlineData("nom", "   ")]
-    [InlineData("prenom", "")]
     [InlineData("email", "pas-un-email")]
     [InlineData("email", "   ")]
-    [InlineData("filiere", "")]
-    [InlineData("niveau", "   ")]
     public async Task ModificationProfil_DonneesInvalides_Retourne400EtNeModifieRien(
         string champ, string valeur)
     {
@@ -453,17 +449,11 @@ public sealed class GestionProfilTests : IDisposable
         var client = await ConnecterAsync("jean.dupont@example.com");
         var requetes = new[]
         {
-            RequeteProfil(),
-            RequeteProfil(),
-            RequeteProfil(),
-            RequeteProfil(),
-            RequeteProfil()
+            RequeteProfil(), RequeteProfil(), RequeteProfil()
         };
         requetes[0]["nom"] = new string('a', 101);
         requetes[1]["prenom"] = new string('a', 101);
         requetes[2]["email"] = $"{new string('a', 140)}@example.com";
-        requetes[3]["filiere"] = new string('a', 101);
-        requetes[4]["niveau"] = new string('a', 51);
 
         foreach (var requete in requetes)
         {
@@ -482,7 +472,7 @@ public sealed class GestionProfilTests : IDisposable
         await CreerUtilisateurAsync(RoleUtilisateur.Etudiant, "jean.dupont@example.com", "ETU-2026-001");
         var client = await ConnecterAsync("jean.dupont@example.com");
 
-        foreach (var champ in new[] { "nom", "prenom", "email", "filiere", "niveau" })
+        foreach (var champ in new[] { "email" })
         {
             var requete = RequeteProfil();
             requete.Remove(champ);
