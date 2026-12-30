@@ -1,97 +1,79 @@
-import { LoaderCircle } from 'lucide-react'
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 
 export default function ConfirmDialog({
-  ouverte,
-  titre,
+  open,
+  title,
   description,
-  libelleConfirmer,
-  libelleAnnuler = 'Retour',
-  variante = 'primary',
-  enCours = false,
-  onConfirmer,
-  onAnnuler,
+  confirmLabel = 'Confirmer',
+  cancelLabel = 'Retour',
+  danger = false,
+  busy = false,
+  onConfirm,
+  onCancel,
 }) {
+  const cancelRef = useRef(null)
+
   useEffect(() => {
-    if (!ouverte) {
-      return undefined
+    if (open) cancelRef.current?.focus()
+  }, [open])
+
+  useEffect(() => {
+    if (!open) return undefined
+    function handleKeyDown(event) {
+      if (event.key === 'Escape' && !busy) onCancel()
     }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [busy, onCancel, open])
 
-    const surTouche = (event) => {
-      if (event.key === 'Escape' && !enCours) {
-        onAnnuler?.()
-      }
-    }
-
-    window.addEventListener('keydown', surTouche)
-    return () => window.removeEventListener('keydown', surTouche)
-  }, [ouverte, enCours, onAnnuler])
-
-  if (!ouverte) {
-    return null
-  }
-
-  const styleConfirmer =
-    variante === 'danger'
-      ? 'bg-red-600 text-white hover:bg-red-700 focus-visible:outline-red-600'
-      : 'bg-campus-teal-500 text-campus-navy-950 hover:bg-campus-teal-400 focus-visible:outline-campus-teal-700'
+  if (!open) return null
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-campus-navy-950/60 p-4"
+      className="fixed inset-0 z-50 grid place-items-center bg-campus-ink-950/65 p-4 backdrop-blur-sm"
       onMouseDown={(event) => {
-        if (event.target === event.currentTarget && !enCours) {
-          onAnnuler?.()
-        }
+        if (event.target === event.currentTarget && !busy) onCancel()
       }}
     >
-      <div
-        role="dialog"
+      <section
+        role="alertdialog"
         aria-modal="true"
-        aria-labelledby="confirm-dialog-titre"
-        aria-describedby="confirm-dialog-description"
-        className="w-full max-w-md rounded-2xl border border-campus-slate-200 bg-white p-6 shadow-[0_24px_60px_rgba(16,38,63,0.25)]"
+        aria-labelledby="confirmation-title"
+        aria-describedby="confirmation-description"
+        className="w-full max-w-md rounded-2xl border border-campus-sand-200 bg-white p-6 shadow-2xl sm:p-7"
       >
         <h2
-          id="confirm-dialog-titre"
-          className="text-xl font-semibold tracking-[-0.03em] text-campus-navy-950"
+          id="confirmation-title"
+          className="font-heading text-xl font-bold tracking-[-0.02em] text-campus-ink-950"
         >
-          {titre}
+          {title}
         </h2>
         <p
-          id="confirm-dialog-description"
-          className="mt-3 text-sm leading-6 text-slate-600"
+          id="confirmation-description"
+          className="mt-3 text-[15px] leading-7 text-campus-ink-700"
         >
           {description}
         </p>
         <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
           <button
+            ref={cancelRef}
             type="button"
-            onClick={onAnnuler}
-            disabled={enCours}
-            autoFocus
-            className="inline-flex min-h-11 items-center justify-center rounded-full border border-campus-slate-200 bg-white px-5 text-sm font-semibold text-campus-navy-950 transition-colors hover:border-campus-teal-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-campus-teal-700 disabled:cursor-not-allowed disabled:opacity-60 motion-reduce:transition-none"
+            disabled={busy}
+            onClick={onCancel}
+            className="cg-btn cg-btn-secondary"
           >
-            {libelleAnnuler}
+            {cancelLabel}
           </button>
           <button
             type="button"
-            onClick={onConfirmer}
-            disabled={enCours}
-            aria-busy={enCours}
-            className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-5 text-sm font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-70 motion-reduce:transition-none ${styleConfirmer}`}
+            disabled={busy}
+            onClick={onConfirm}
+            className={`cg-btn ${danger ? 'cg-btn-danger-solid' : 'cg-btn-primary'}`}
           >
-            {enCours ? (
-              <LoaderCircle
-                aria-hidden="true"
-                size={16}
-                className="animate-spin motion-reduce:animate-none"
-              />
-            ) : null}
-            {libelleConfirmer}
+            {busy ? 'Traitement…' : confirmLabel}
           </button>
         </div>
-      </div>
+      </section>
     </div>
   )
 }

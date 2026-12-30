@@ -17,6 +17,6 @@ public class Utilisateur
 
 public enum RoleUtilisateur
 {
-    Etudiant,
-    Organisateur
+    Etudiant = 0,
+    Organisateur = 1
 }

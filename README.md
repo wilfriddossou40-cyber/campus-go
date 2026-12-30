@@ -62,6 +62,7 @@ Créer une base PostgreSQL nommée `CampusGoDb`, puis configurer sa connexion lo
 
 ```powershell
 dotnet user-secrets set "ConnectionStrings:CampusGoConnection" "Host=localhost;Port=5432;Database=CampusGoDb;Username=postgres;Password=VOTRE_MOT_DE_PASSE" --project backend\CampusGo.API\CampusGo.API.csproj
+dotnet user-secrets set "FedaPay:FrontendBaseUrl" "http://localhost:5173" --project backend\CampusGo.API\CampusGo.API.csproj
 ```
 
 Appliquer les migrations :
@@ -84,8 +85,11 @@ Dans un autre terminal :
 ```powershell
 cd frontend
 npm ci
+Copy-Item .env.example .env.development.local
 npm run dev
 ```
+
+Pour un déploiement, configurez `FedaPay__FrontendBaseUrl` avec l’adresse HTTPS publique du frontend. L’API refuse une adresse locale en dehors du développement.
 
 ## Tests
 
@@ -109,3 +113,25 @@ Chaque membre doit :
 Les modifications sont vérifiées avant leur fusion dans `main`.
 
 **Important :** ne jamais envoyer de mot de passe ou de secret sur GitHub.
+
+## Création d'un compte organisateur en développement
+
+L'inscription publique crée uniquement des comptes étudiants. Un membre de l'équipe provisionne les comptes organisateurs en environnement de développement. Configurez la base PostgreSQL et appliquez les migrations, puis lancez la commande depuis un terminal interactif :
+
+```powershell
+dotnet ef database update --project backend\CampusGo.API\CampusGo.API.csproj
+dotnet run --project backend\CampusGo.API\CampusGo.API.csproj -- --creer-organisateur
+```
+
+La commande demande le nom, le prénom, le matricule, l'email, la filière, le niveau et un mot de passe confirmé. Le mot de passe est masqué pendant la saisie. Elle est disponible uniquement en environnement `Development`. L'organisateur se connecte sur `/connexion` et accède à `/organisateur`.
+
+## FedaPay Sandbox
+
+Les sorties payantes créent une réservation en attente, puis redirigent l'étudiant vers la page de paiement FedaPay. La réservation passe à Confirmée uniquement après vérification du statut de transaction par l'API. Le backend utilise le serveur Sandbox par défaut. Configurez la clé API secrète de test avec .NET User Secrets depuis la racine du dépôt :
+
+```powershell
+dotnet user-secrets set "FedaPay:SecretKey" "sk_sandbox_VOTRE_CLE_DE_TEST" --project backend\CampusGo.API\CampusGo.API.csproj
+dotnet user-secrets set "FedaPay:BaseUrl" "https://sandbox-api.fedapay.com" --project backend\CampusGo.API\CampusGo.API.csproj
+```
+
+Ne placez jamais la clé dans le frontend, `appsettings.json` ou Git. Après configuration, redémarrez l'API. Les clés Sandbox ne fonctionnent qu'avec l'API Sandbox et les transactions de test ne déplacent pas d'argent réel.

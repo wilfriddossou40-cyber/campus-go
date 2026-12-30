@@ -10,18 +10,18 @@ public interface IStockageImagesSorties
 
     void PreparerDossier();
 
-    Task<ResultatImageCouverture> EnregistrerAsync(
+    Task<ResultatStockageImage> EnregistrerAsync(
         IFormFile? fichier,
         CancellationToken cancellationToken = default);
 
     Task SupprimerAsync(string? cheminPublic);
 }
 
-public sealed record ResultatImageCouverture(bool Succes, string? CheminPublic, string? Erreur)
+public sealed record ResultatStockageImage(bool Succes, string? CheminPublic, string? Erreur)
 {
-    public static ResultatImageCouverture Ok(string cheminPublic) => new(true, cheminPublic, null);
+    public static ResultatStockageImage Ok(string cheminPublic) => new(true, cheminPublic, null);
 
-    public static ResultatImageCouverture Echec(string erreur) => new(false, null, erreur);
+    public static ResultatStockageImage Echec(string erreur) => new(false, null, erreur);
 }
 
 public sealed class StockageImagesSorties : IStockageImagesSorties
@@ -62,30 +62,30 @@ public sealed class StockageImagesSorties : IStockageImagesSorties
 
     public void PreparerDossier() => Directory.CreateDirectory(DossierRacine);
 
-    public async Task<ResultatImageCouverture> EnregistrerAsync(
+    public async Task<ResultatStockageImage> EnregistrerAsync(
         IFormFile? fichier,
         CancellationToken cancellationToken = default)
     {
         if (fichier is null)
         {
-            return ResultatImageCouverture.Echec("Le fichier image est obligatoire.");
+            return ResultatStockageImage.Echec("Choisissez une image à envoyer.");
         }
 
         if (fichier.Length <= 0)
         {
-            return ResultatImageCouverture.Echec("Le fichier image est vide.");
+            return ResultatStockageImage.Echec("Le fichier image est vide.");
         }
 
         if (fichier.Length > TailleMaxOctets)
         {
-            return ResultatImageCouverture.Echec("L’image ne doit pas dépasser 5 Mo.");
+            return ResultatStockageImage.Echec("L’image ne doit pas dépasser 5 Mo.");
         }
 
         var typeContenu = fichier.ContentType?.Split(';', 2)[0].Trim();
         if (string.IsNullOrWhiteSpace(typeContenu)
             || !ExtensionsParType.TryGetValue(typeContenu, out var extensionDeclaree))
         {
-            return ResultatImageCouverture.Echec(
+            return ResultatStockageImage.Echec(
                 "Format d’image non pris en charge. Utilisez une image JPEG, PNG ou WebP.");
         }
 
@@ -93,13 +93,13 @@ public sealed class StockageImagesSorties : IStockageImagesSorties
         var extensionDetectee = DetecterExtension(signature);
         if (extensionDetectee is null)
         {
-            return ResultatImageCouverture.Echec(
+            return ResultatStockageImage.Echec(
                 "Le fichier fourni n’est pas une image JPEG, PNG ou WebP valide.");
         }
 
         if (!string.Equals(extensionDeclaree, extensionDetectee, StringComparison.OrdinalIgnoreCase))
         {
-            return ResultatImageCouverture.Echec(
+            return ResultatStockageImage.Echec(
                 "Le contenu du fichier ne correspond pas au format déclaré.");
         }
 
@@ -130,7 +130,7 @@ public sealed class StockageImagesSorties : IStockageImagesSorties
             throw;
         }
 
-        return ResultatImageCouverture.Ok($"{PrefixePublic}{nomFichier}");
+        return ResultatStockageImage.Ok($"{PrefixePublic}{nomFichier}");
     }
 
     public Task SupprimerAsync(string? cheminPublic)
@@ -161,7 +161,7 @@ public sealed class StockageImagesSorties : IStockageImagesSorties
         }
         catch (UnauthorizedAccessException)
         {
-            // Même comportement : le nettoyage physique reste au mieux.
+            // Le nettoyage physique reste au mieux.
         }
 
         return Task.CompletedTask;

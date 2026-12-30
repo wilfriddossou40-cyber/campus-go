@@ -9,6 +9,7 @@ public class CampusGoDbContext(DbContextOptions<CampusGoDbContext> options) : Db
     public DbSet<Sortie> Sorties => Set<Sortie>();
     public DbSet<Reservation> Reservations => Set<Reservation>();
     public DbSet<Paiement> Paiements => Set<Paiement>();
+    public DbSet<Ticket> Tickets => Set<Ticket>();
     public DbSet<Notification> Notifications => Set<Notification>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -37,6 +38,7 @@ public class CampusGoDbContext(DbContextOptions<CampusGoDbContext> options) : Db
             entity.Property(sortie => sortie.Description).IsRequired();
             entity.Property(sortie => sortie.TypeSortie).IsRequired().HasMaxLength(100);
             entity.Property(sortie => sortie.Lieu).IsRequired().HasMaxLength(200);
+            entity.Property(sortie => sortie.ImageUrl);
             entity.Property(sortie => sortie.Type).HasMaxLength(100);
             entity.Property(sortie => sortie.PublicConcerne).HasMaxLength(200);
             entity.Property(sortie => sortie.DateSortie).IsRequired();
@@ -50,7 +52,6 @@ public class CampusGoDbContext(DbContextOptions<CampusGoDbContext> options) : Db
             entity.Property(sortie => sortie.OrganisateurId).IsRequired();
             entity.Property(sortie => sortie.DateCreation).IsRequired();
             entity.Property(sortie => sortie.DateModification);
-            entity.Property(sortie => sortie.ImageCouverture).HasMaxLength(300);
             entity.HasIndex(sortie => new { sortie.Statut, sortie.DateSortie });
             entity.ToTable(table =>
             {
@@ -129,6 +130,29 @@ public class CampusGoDbContext(DbContextOptions<CampusGoDbContext> options) : Db
             entity.HasOne(paiement => paiement.Reservation)
                 .WithOne(reservation => reservation.Paiement)
                 .HasForeignKey<Paiement>(paiement => paiement.ReservationId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<Ticket>(entity =>
+        {
+            entity.HasKey(ticket => ticket.Id);
+            entity.Property(ticket => ticket.Numero).IsRequired().HasMaxLength(40);
+            entity.Property(ticket => ticket.Matricule).IsRequired().HasMaxLength(50);
+            entity.Property(ticket => ticket.Nom).IsRequired().HasMaxLength(100);
+            entity.Property(ticket => ticket.Prenom).IsRequired().HasMaxLength(100);
+            entity.Property(ticket => ticket.Filiere).IsRequired().HasMaxLength(100);
+            entity.Property(ticket => ticket.Niveau).IsRequired().HasMaxLength(50);
+            entity.Property(ticket => ticket.SortieTitre).IsRequired().HasMaxLength(150);
+            entity.Property(ticket => ticket.DateSortie).IsRequired();
+            entity.Property(ticket => ticket.HeureDepart).IsRequired();
+            entity.Property(ticket => ticket.LieuDepart).IsRequired().HasMaxLength(200);
+            entity.Property(ticket => ticket.MontantPaye).IsRequired().HasPrecision(10, 2);
+            entity.Property(ticket => ticket.DateCreation).IsRequired();
+            entity.HasIndex(ticket => ticket.Numero).IsUnique();
+            entity.HasIndex(ticket => ticket.ReservationId).IsUnique();
+            entity.HasOne(ticket => ticket.Reservation)
+                .WithOne()
+                .HasForeignKey<Ticket>(ticket => ticket.ReservationId)
                 .OnDelete(DeleteBehavior.Restrict);
         });
     }

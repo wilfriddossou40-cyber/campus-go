@@ -23,6 +23,7 @@ public sealed class SortiesController(
             sortie.Id,
             sortie.Titre,
             sortie.Description,
+            sortie.ImageUrl,
             sortie.TypeSortie,
             sortie.Lieu,
             sortie.DateSortie,
@@ -35,8 +36,7 @@ public sealed class SortiesController(
             sortie.Reservations.Count(reservation => reservation.Statut == StatutReservation.Confirmee),
             sortie.Statut,
             sortie.Organisateur.Nom,
-            sortie.Organisateur.Prenom,
-            sortie.ImageCouverture);
+            sortie.Organisateur.Prenom);
 
     [HttpGet]
     [AllowAnonymous]
@@ -136,13 +136,15 @@ public sealed class SortiesController(
                 "Seules les sorties au statut Brouillon ou Publiee peuvent être modifiées.");
         }
 
-        var reservationsConfirmees = await db.Reservations.CountAsync(reservation =>
-            reservation.SortieId == id && reservation.Statut == StatutReservation.Confirmee);
-        if (request.NombrePlaces < reservationsConfirmees)
+        var reservationsActives = await db.Reservations.CountAsync(reservation =>
+            reservation.SortieId == id
+            && (reservation.Statut == StatutReservation.Confirmee
+                || reservation.Statut == StatutReservation.EnAttentePaiement));
+        if (request.NombrePlaces < reservationsActives)
         {
             return Conflit(
                 "Capacité insuffisante",
-                $"La capacité ne peut pas être inférieure aux {reservationsConfirmees} réservations confirmées.");
+                $"La capacité ne peut pas être inférieure aux {reservationsActives} réservations confirmées ou en attente de paiement.");
         }
 
         // Une date de retour conservée doit rester postérieure au nouveau départ.
@@ -159,104 +161,6 @@ public sealed class SortiesController(
         await db.SaveChangesAsync();
 
         return Ok(SortieResponse.Depuis(sortie));
-    }
-
-    [HttpPut("{id:int}/image-couverture")]
-    [ProducesResponseType(typeof(SortieResponse), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-    [ProducesResponseType(StatusCodes.Status403Forbidden)]
-    [ProducesResponseType(StatusCodes.Status404NotFound)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
-    public async Task<IActionResult> ImporterImageCouverture(
-        int id,
-        IFormFile? fichier,
-        CancellationToken cancellationToken)
-    {
-        var sortie = await db.Sorties.FindAsync([id], cancellationToken);
-        if (sortie is null)
-        {
-            return NotFound();
-        }
-
-        if (sortie.OrganisateurId != IdUtilisateurConnecte)
-        {
-            return Forbid();
-        }
-
-        if (sortie.Statut is not (StatutSortie.Brouillon or StatutSortie.Publiee))
-        {
-            return Conflit(
-                "Import d’image impossible",
-                "Seules les sorties au statut Brouillon ou Publiee peuvent avoir une image de couverture modifiée.");
-        }
-
-        var resultat = await stockageImages.EnregistrerAsync(fichier, cancellationToken);
-        if (!resultat.Succes)
-        {
-            ModelState.AddModelError("fichier", resultat.Erreur!);
-            return ValidationProblem(ModelState);
-        }
-
-        var ancienneImage = sortie.ImageCouverture;
-        sortie.ImageCouverture = resultat.CheminPublic;
-        sortie.DateModification = DateTime.UtcNow;
-        try
-        {
-            await db.SaveChangesAsync(cancellationToken);
-        }
-        catch
-        {
-            await stockageImages.SupprimerAsync(resultat.CheminPublic);
-            throw;
-        }
-
-        if (!string.IsNullOrWhiteSpace(ancienneImage))
-        {
-            await stockageImages.SupprimerAsync(ancienneImage);
-        }
-
-        return Ok(SortieResponse.Depuis(sortie));
-    }
-
-    [HttpDelete("{id:int}/image-couverture")]
-    [ProducesResponseType(StatusCodes.Status204NoContent)]
-    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-    [ProducesResponseType(StatusCodes.Status403Forbidden)]
-    [ProducesResponseType(StatusCodes.Status404NotFound)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
-    public async Task<IActionResult> SupprimerImageCouverture(int id)
-    {
-        var sortie = await db.Sorties.FindAsync(id);
-        if (sortie is null)
-        {
-            return NotFound();
-        }
-
-        if (sortie.OrganisateurId != IdUtilisateurConnecte)
-        {
-            return Forbid();
-        }
-
-        if (sortie.Statut is not (StatutSortie.Brouillon or StatutSortie.Publiee))
-        {
-            return Conflit(
-                "Suppression d’image impossible",
-                "Seules les sorties au statut Brouillon ou Publiee peuvent avoir une image de couverture modifiée.");
-        }
-
-        var ancienneImage = sortie.ImageCouverture;
-        if (string.IsNullOrWhiteSpace(ancienneImage))
-        {
-            return NoContent();
-        }
-
-        sortie.ImageCouverture = null;
-        sortie.DateModification = DateTime.UtcNow;
-        await db.SaveChangesAsync();
-        await stockageImages.SupprimerAsync(ancienneImage);
-
-        return NoContent();
     }
 
     [HttpDelete("{id:int}")]
@@ -278,24 +182,31 @@ public sealed class SortiesController(
             return Forbid();
         }
 
-        if (sortie.Statut != StatutSortie.Brouillon)
+        if (sortie.Statut is not (StatutSortie.Brouillon or StatutSortie.Annulee))
         {
             return Conflit(
                 "Suppression impossible",
-                "Seule une sortie au statut Brouillon peut être supprimée.");
+                "Seules les sorties en brouillon ou annul\u00e9es peuvent \u00eatre supprim\u00e9es.");
         }
 
-        if (await db.Reservations.AnyAsync(reservation => reservation.SortieId == id))
+        var reservations = await db.Reservations
+            .Include(reservation => reservation.Paiement)
+            .Where(reservation => reservation.SortieId == id)
+            .ToListAsync();
+        if (sortie.Statut == StatutSortie.Brouillon && reservations.Count > 0)
         {
             return Conflit(
                 "Suppression impossible",
-                "Une sortie avec des réservations ne peut pas être supprimée.");
+                "Un brouillon associé à des réservations ne peut pas être supprimé.");
         }
 
-        var imageCouverture = sortie.ImageCouverture;
+        db.Paiements.RemoveRange(reservations
+            .Where(reservation => reservation.Paiement is not null)
+            .Select(reservation => reservation.Paiement!));
+        db.Reservations.RemoveRange(reservations);
         db.Sorties.Remove(sortie);
         await db.SaveChangesAsync();
-        await stockageImages.SupprimerAsync(imageCouverture);
+        await stockageImages.SupprimerAsync(sortie.ImageUrl);
 
         return NoContent();
     }
@@ -352,6 +263,77 @@ public sealed class SortiesController(
         sortie.Statut = StatutSortie.Publiee;
         sortie.DateModification = maintenant;
         await db.SaveChangesAsync();
+
+        return Ok(SortieResponse.Depuis(sortie));
+    }
+
+    [HttpPut("{id:int}/image")]
+    [RequestSizeLimit(6 * 1024 * 1024)]
+    [RequestFormLimits(MultipartBodyLengthLimit = 6 * 1024 * 1024)]
+    [ProducesResponseType(typeof(SortieResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> ModifierImage(int id, [FromForm] IFormFile? image)
+    {
+        var sortie = await db.Sorties.FindAsync(id);
+        if (sortie is null) return NotFound();
+        if (sortie.OrganisateurId != IdUtilisateurConnecte) return Forbid();
+        if (sortie.Statut is not (StatutSortie.Brouillon or StatutSortie.Publiee))
+            return Conflit("Modification impossible", "L'image ne peut être modifiée que sur un brouillon ou une sortie publiée.");
+
+        var resultat = await stockageImages.EnregistrerAsync(image);
+        if (!resultat.Succes)
+        {
+            return BadRequest(new ProblemDetails
+            {
+                Status = StatusCodes.Status400BadRequest,
+                Title = "Image invalide",
+                Detail = resultat.Erreur
+            });
+        }
+
+        var ancienneImage = sortie.ImageUrl;
+        sortie.ImageUrl = resultat.CheminPublic;
+        sortie.DateModification = DateTime.UtcNow;
+        try
+        {
+            await db.SaveChangesAsync();
+        }
+        catch
+        {
+            await stockageImages.SupprimerAsync(resultat.CheminPublic);
+            throw;
+        }
+
+        await stockageImages.SupprimerAsync(ancienneImage);
+        return Ok(SortieResponse.Depuis(sortie));
+    }
+
+    [HttpDelete("{id:int}/image")]
+    [ProducesResponseType(typeof(SortieResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> SupprimerImage(int id)
+    {
+        var sortie = await db.Sorties.FindAsync(id);
+        if (sortie is null) return NotFound();
+        if (sortie.OrganisateurId != IdUtilisateurConnecte) return Forbid();
+        if (sortie.Statut is not (StatutSortie.Brouillon or StatutSortie.Publiee))
+            return Conflit("Modification impossible", "L'image ne peut être modifiée que sur un brouillon ou une sortie publiée.");
+
+        var ancienneImage = sortie.ImageUrl;
+        if (!string.IsNullOrWhiteSpace(ancienneImage))
+        {
+            sortie.ImageUrl = null;
+            sortie.DateModification = DateTime.UtcNow;
+            await db.SaveChangesAsync();
+            await stockageImages.SupprimerAsync(ancienneImage);
+        }
 
         return Ok(SortieResponse.Depuis(sortie));
     }

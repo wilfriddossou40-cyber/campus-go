@@ -1,68 +1,42 @@
-import { Compass } from 'lucide-react'
-import Link from '@/routes/Link.jsx'
+import logoEmblem from '@/assets/logo-isgg-emblem.png'
 
-export default function CampusGoBrand({
-  href = '#accueil',
-  variant = 'dark',
-}) {
-  const estClair = variant === 'light'
-  const classesLien = estClair
-    ? 'inline-flex w-fit items-center gap-3 rounded-sm text-campus-navy-950 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-campus-teal-700'
-    : 'inline-flex w-fit items-center gap-3 rounded-sm text-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-campus-teal-500'
+export default function CampusGoBrand({ tone = 'dark', href = '/' }) {
+  const onDark = tone === 'dark'
 
-  const contenu = (
-    <>
+  return (
+    <a
+      href={href}
+      aria-label="Campus Go — ISGG Bénin, retour à l'accueil"
+      className="inline-flex w-fit items-center gap-3 rounded-lg"
+    >
       <span
-        aria-hidden="true"
-        className={`grid size-10 shrink-0 place-items-center rounded-xl ${
-          estClair
-            ? 'bg-campus-navy-950 text-white'
-            : 'bg-white text-campus-teal-700'
+        className={`grid size-12 shrink-0 place-items-center overflow-hidden rounded-xl bg-white p-1.5 shadow-sm ring-1 ${
+          onDark ? 'ring-white/20' : 'ring-campus-sand-200'
         }`}
       >
-        <Compass size={22} strokeWidth={2.3} />
+        <img
+          src={logoEmblem}
+          alt=""
+          aria-hidden="true"
+          className="h-full w-full object-contain"
+        />
       </span>
       <span className="flex flex-col leading-none">
-        <span className="text-[15px] font-bold tracking-[0.08em]">
-          CAMPUS{' '}
-          <span
-            className={
-              estClair ? 'text-campus-teal-700' : 'text-campus-teal-500'
-            }
-          >
-            GO
-          </span>
+        <span
+          className={`font-heading text-xl font-extrabold tracking-[-0.02em] ${
+            onDark ? 'text-white' : 'text-campus-ink-950'
+          }`}
+        >
+          CAMPUS <span className="text-campus-brand-500">GO</span>
         </span>
         <span
-          className={`mt-1.5 text-[9px] font-semibold uppercase tracking-[0.16em] ${
-            estClair ? 'text-slate-500' : 'text-slate-300'
+          className={`mt-1.5 text-xs font-semibold uppercase tracking-[0.08em] ${
+            onDark ? 'text-campus-sand-200' : 'text-campus-ink-600'
           }`}
         >
           ISGG · Bénin
         </span>
       </span>
-    </>
-  )
-
-  if (href.startsWith('/')) {
-    return (
-      <Link
-        to={href}
-        aria-label="Campus Go, accueil de l'ISGG Bénin"
-        className={classesLien}
-      >
-        {contenu}
-      </Link>
-    )
-  }
-
-  return (
-    <a
-      href={href}
-      aria-label="Campus Go, accueil de l'ISGG Bénin"
-      className={classesLien}
-    >
-      {contenu}
     </a>
   )
 }

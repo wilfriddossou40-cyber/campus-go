@@ -490,10 +490,8 @@ public sealed class ProtectionRoutesAutorisationsTests : IDisposable
     }
 
     [Fact]
-    public void Roles_Projet_NeContientQueLesDeuxRolesExistants()
+    public void Roles_Projet_ContientEtudiantEtOrganisateur()
     {
-        // Le projet ne définit aucun rôle Administrateur ni route d'administration :
-        // on vérifie qu'aucun rôle supplémentaire n'a été inventé.
         Assert.Equal(new[] { "Etudiant", "Organisateur" }, Enum.GetNames<RoleUtilisateur>());
     }
 }

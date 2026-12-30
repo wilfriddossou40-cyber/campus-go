@@ -9,6 +9,7 @@ public class Sortie
     public string Description { get; set; } = null!;
     public string TypeSortie { get; set; } = null!;
     public string Lieu { get; set; } = null!;
+    public string? ImageUrl { get; set; }
     public string? Type { get; set; }
     public DateTime DateSortie { get; set; }
     public TimeOnly HeureDebut { get; set; }
@@ -22,7 +23,6 @@ public class Sortie
     public int OrganisateurId { get; set; }
     public DateTime DateCreation { get; set; }
     public DateTime? DateModification { get; set; }
-    public string? ImageCouverture { get; set; }
     public Utilisateur Organisateur { get; set; } = null!;
     public ICollection<Reservation> Reservations { get; set; } = new List<Reservation>();
 
