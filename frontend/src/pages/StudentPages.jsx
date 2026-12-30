@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { ArrowLeft, ArrowRight, CalendarDays, Clock3, CreditCard, Eye, EyeOff, MapPin, Search, Users } from 'lucide-react'
+import { ArrowLeft, ArrowRight, CalendarDays, Clock3, CreditCard, Download, Eye, EyeOff, MapPin, Search, TicketCheck, Users } from 'lucide-react'
 import { format, parseISO } from 'date-fns'
 import { fr } from 'date-fns/locale'
 import StudentNavbar from '@/components/navigation/StudentNavbar.jsx'
@@ -8,6 +8,7 @@ import CampusGoBrand from '@/components/common/CampusGoBrand.jsx'
 import ConfirmDialog from '@/components/common/ConfirmDialog.jsx'
 import FormErrorSummary from '@/components/common/FormErrorSummary.jsx'
 import { api } from '@/lib/api.js'
+import { formatTicketAmount, formatTicketNumber } from '@/lib/ticketFormat.js'
 import {
   feedbackMessages,
   fieldErrorsFor,
@@ -107,8 +108,27 @@ export function SignupPage() {
   const [error, setError] = useState('')
   const [fieldErrors, setFieldErrors] = useState({})
   const [busy, setBusy] = useState(false)
+  const [catalogue, setCatalogue] = useState({ filieres: [], niveaux: [] })
+  const [catalogueCharge, setCatalogueCharge] = useState(false)
   const [showPassword, setShowPassword] = useState(false)
   const [showConfirmation, setShowConfirmation] = useState(false)
+
+  useEffect(() => {
+    let actif = true
+    api.get('/etudiants/options-inscription')
+      .then((options) => {
+        if (!actif) return
+        setCatalogue(options)
+        setCatalogueCharge(true)
+      })
+      .catch((cause) => {
+        if (!actif) return
+        setError(messageForError(cause))
+        setCatalogueCharge(true)
+      })
+    return () => { actif = false }
+  }, [])
+
   async function submit(event) {
     event.preventDefault()
     setError('')
@@ -143,12 +163,12 @@ export function SignupPage() {
         <label className="text-sm font-semibold">Prénom<input required maxLength="100" name="prenom" className={fieldClass} /></label>
         <label className="text-sm font-semibold sm:col-span-2">Matricule<input required maxLength="50" name="matricule" className={fieldClass} placeholder="Ex. ISGG-2026-0418" /></label>
         <label className="text-sm font-semibold sm:col-span-2">Adresse e-mail<input required type="email" maxLength="150" name="email" className={fieldClass} placeholder="exemple@gmail.com" /></label>
-        <label className="text-sm font-semibold">Fili&#232;re<select required name="filiere" defaultValue="" className={fieldClass}><option value="" disabled>Choisir</option><option>GI</option><option>GC</option><option>GT</option><option>EGP</option><option>EGMP</option><option>GE</option></select></label>
-        <label className="text-sm font-semibold">Niveau<select required name="niveau" defaultValue="" className={fieldClass}><option value="" disabled>Choisir</option><option>L1</option><option>L2</option><option>L3</option><option>M1</option><option>M2</option></select></label>
+        <label className="text-sm font-semibold">Fili&#232;re<select required name="filiere" defaultValue="" className={fieldClass}><option value="" disabled>{catalogueCharge ? 'Choisir' : 'Chargement…'}</option>{catalogue.filieres.map((filiere) => <option key={filiere} value={filiere}>{filiere}</option>)}</select></label>
+        <label className="text-sm font-semibold">Niveau<select required name="niveau" defaultValue="" className={fieldClass}><option value="" disabled>{catalogueCharge ? 'Choisir' : 'Chargement…'}</option>{catalogue.niveaux.map((niveau) => <option key={niveau} value={niveau}>{niveau}</option>)}</select></label>
         <label className="text-sm font-semibold sm:col-span-2">Mot de passe<span className="relative block"><input required minLength="8" maxLength="128" type={showPassword ? 'text' : 'password'} name="motDePasse" autoComplete="new-password" className={fieldClass + ' pr-12'} /><button type="button" onClick={() => setShowPassword((visible) => !visible)} aria-label={showPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'} aria-pressed={showPassword} className="absolute inset-y-2 right-2 grid size-9 place-items-center rounded-lg text-slate-500 transition hover:bg-campus-teal-50 hover:text-campus-teal-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-campus-teal-700">{showPassword ? <EyeOff size={18} /> : <Eye size={18} />}</button></span></label>
         <label className="text-sm font-semibold sm:col-span-2">Confirmer le mot de passe<span className="relative block"><input required minLength="8" maxLength="128" type={showConfirmation ? 'text' : 'password'} name="confirmation" autoComplete="new-password" className={fieldClass + ' pr-12'} /><button type="button" onClick={() => setShowConfirmation((visible) => !visible)} aria-label={showConfirmation ? 'Masquer la confirmation du mot de passe' : 'Afficher la confirmation du mot de passe'} aria-pressed={showConfirmation} className="absolute inset-y-2 right-2 grid size-9 place-items-center rounded-lg text-slate-500 transition hover:bg-campus-teal-50 hover:text-campus-teal-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-campus-teal-700">{showConfirmation ? <EyeOff size={18} /> : <Eye size={18} />}</button></span></label>
         <ErrorMessage>{error}</ErrorMessage>
-        <button disabled={busy} className={`${buttonClass} w-full sm:col-span-2`}>{busy ? 'Création…' : 'Créer mon compte'} <ArrowRight size={17} /></button>
+        <button disabled={busy || !catalogueCharge || catalogue.filieres.length === 0 || catalogue.niveaux.length === 0} className={`${buttonClass} w-full sm:col-span-2`}>{busy ? 'Création…' : 'Créer mon compte'} <ArrowRight size={17} /></button>
       </form>
       <p className="mt-6 border-t border-campus-slate-200 pt-5 text-center text-sm text-slate-600">Vous avez déjà un compte ? <a href="/connexion" className="font-semibold text-campus-teal-700 underline underline-offset-4">Se connecter</a></p>
     </AuthFrame>
@@ -417,6 +437,59 @@ export function PaiementsPage() {
   }
 
   return <StudentLayout><p className="text-xs font-bold uppercase tracking-[0.18em] text-campus-teal-700">Espace étudiant · ISGG</p><h1 className="mt-2 text-4xl font-semibold tracking-tight">Mes paiements</h1><p className="mt-3 text-slate-600">Consultez les paiements liés à vos réservations et reprenez un paiement en attente.</p>{error && <ErrorMessage>{error}</ErrorMessage>}{paiements.length === 0 && !error && <div className="mt-8 rounded-2xl border border-campus-slate-200 bg-white p-8 text-center"><CreditCard className="mx-auto text-campus-teal-700" size={28} /><p className="mt-3 text-lg font-semibold">Aucun paiement pour le moment</p><p className="mt-2 text-sm text-slate-600">Les paiements de vos réservations apparaîtront ici.</p><a href="/sorties" className={`${buttonClass} mt-5`}>Découvrir les sorties <ArrowRight size={16} /></a></div>}<div className="mt-8 space-y-4">{paiements.map((paiement) => <article key={paiement.id} className="rounded-2xl border border-campus-slate-200 bg-white p-5 sm:p-6"><div className="flex flex-wrap items-center justify-between gap-3"><span className={`rounded-full px-3 py-1 text-xs font-semibold ${statutClass[paiement.statut] ?? statutClass.EnAttente}`}>{statutLabel[paiement.statut] ?? paiement.statut}</span><span className="text-xs font-semibold text-slate-500">{paiement.fournisseur} · Réservation {paiement.codeReservation}</span></div><h2 className="mt-3 text-xl font-semibold">{paiement.sortieTitre}</h2><div className="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-sm text-slate-600"><span className="flex items-center gap-2"><CalendarDays size={16} className="text-campus-teal-700" />Sortie le {formatDate(paiement.dateSortie)}</span><span>Créé le {format(parseISO(paiement.dateCreation), 'd MMM yyyy · HH:mm', { locale: fr })}</span>{paiement.dateConfirmation && <span>Confirmé le {format(parseISO(paiement.dateConfirmation), 'd MMM yyyy · HH:mm', { locale: fr })}</span>}</div><div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-campus-slate-200 pt-4"><p className="text-lg font-semibold">{Number(paiement.montant).toLocaleString('fr-FR')} FCFA</p><div className="flex flex-wrap gap-3"><a href={`/sorties/${paiement.sortieId}`} className={secondaryButton}>Voir la sortie <ArrowRight size={15} /></a>{paiement.statut === 'EnAttente' && <button disabled={busyId === paiement.id} onClick={() => payer(paiement)} className={`${buttonClass} min-h-10 px-4`}>{busyId === paiement.id ? 'Ouverture…' : 'Payer maintenant'} <ArrowRight size={15} /></button>}</div></div></article>)}</div></StudentLayout>
+}
+
+export function TicketsPage() {
+  const [tickets, setTickets] = useState([])
+  const [error, setError] = useState('')
+  const [loading, setLoading] = useState(true)
+  const [ticketAffiche, setTicketAffiche] = useState(null)
+
+  useEffect(() => {
+    api.get('/tickets/miennes')
+      .then(setTickets)
+      .catch((cause) => setError(cause.message))
+      .finally(() => setLoading(false))
+  }, [])
+
+  useEffect(() => {
+    if (!ticketAffiche) return
+    function fermerAvecEchap(event) {
+      if (event.key === 'Escape') setTicketAffiche(null)
+    }
+    window.addEventListener('keydown', fermerAvecEchap)
+    return () => window.removeEventListener('keydown', fermerAvecEchap)
+  }, [ticketAffiche])
+
+  return <StudentLayout>
+    <p className="text-xs font-bold uppercase tracking-[0.18em] text-campus-teal-700">Espace &Eacute;tudiant &middot; ISGG</p>
+    <h1 className="mt-2 text-4xl font-semibold tracking-tight">Mes tickets</h1>
+    <p className="mt-3 text-slate-600">Retrouvez, consultez et t&eacute;l&eacute;chargez les tickets &eacute;mis apr&egrave;s confirmation de vos paiements.</p>
+    {error && <ErrorMessage>{error}</ErrorMessage>}
+    {loading ? <p className="mt-8 rounded-2xl border border-campus-slate-200 bg-white p-8 text-center text-sm text-slate-500">Chargement de vos tickets&hellip;</p> : tickets.length === 0 && !error ? <div className="mt-8 rounded-2xl border border-campus-slate-200 bg-white p-8 text-center"><TicketCheck className="mx-auto text-campus-teal-700" size={30} /><p className="mt-3 text-lg font-semibold">Aucun ticket pour le moment</p><p className="mt-2 text-sm text-slate-600">Un ticket sera cr&eacute;&eacute; apr&egrave;s confirmation du paiement d&rsquo;une sortie.</p><a href="/sorties" className={`${buttonClass} mt-5`}>D&eacute;couvrir les sorties <ArrowRight size={16} /></a></div> : <div className="mt-8 space-y-4">
+      {tickets.map((ticket) => <article key={ticket.id} className="rounded-2xl border border-campus-slate-200 bg-white p-5 shadow-sm sm:p-6">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="min-w-0"><p className="text-xs font-bold uppercase tracking-wider text-campus-teal-700">Ticket {formatTicketNumber(ticket.numero)}</p><h2 className="mt-2 text-xl font-semibold">{ticket.sortieTitre}</h2></div>
+          <div className="flex flex-wrap gap-2"><button type="button" onClick={() => setTicketAffiche(ticket)} className={`${secondaryButton} min-h-10 px-4`}><Eye size={16} /> Voir le ticket</button><a href={`/api/tickets/${ticket.id}/pdf`} download className={`${buttonClass} min-h-10 px-4`}><Download size={16} /> T&eacute;l&eacute;charger le PDF</a></div>
+        </div>
+        <div className="mt-5 grid gap-4 border-t border-campus-slate-200 pt-4 text-sm sm:grid-cols-2 lg:grid-cols-3">
+          <p><span className="block text-xs font-semibold uppercase text-slate-500">&Eacute;tudiant</span><span className="mt-1 block font-medium">{ticket.prenom} {ticket.nom}</span></p>
+          <p><span className="block text-xs font-semibold uppercase text-slate-500">Matricule</span><span className="mt-1 block font-medium">{ticket.matricule}</span></p>
+          <p><span className="block text-xs font-semibold uppercase text-slate-500">Fili&egrave;re &middot; Niveau</span><span className="mt-1 block font-medium">{ticket.filiere} &middot; {ticket.niveau}</span></p>
+          <p><span className="block text-xs font-semibold uppercase text-slate-500">D&eacute;part</span><span className="mt-1 block font-medium">{formatDate(ticket.dateSortie)} &agrave; {ticket.heureDepart?.slice(0, 5)}</span></p>
+          <p><span className="block text-xs font-semibold uppercase text-slate-500">Lieu</span><span className="mt-1 block font-medium">{ticket.lieuDepart}</span></p>
+          <p><span className="block text-xs font-semibold uppercase text-slate-500">Montant pay&eacute;</span><span className="mt-1 block font-semibold text-campus-teal-700">{formatTicketAmount(ticket.montantPaye)}</span></p>
+        </div>
+      </article>)}
+    </div>}
+    {ticketAffiche && <div className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-campus-navy-950/65 p-4 backdrop-blur-sm" onMouseDown={(event) => { if (event.target === event.currentTarget) setTicketAffiche(null) }}>
+      <section role="dialog" aria-modal="true" aria-labelledby="apercu-ticket-title" className="my-auto w-full max-w-2xl overflow-hidden rounded-3xl bg-white shadow-2xl">
+        <div className="relative bg-campus-navy-950 px-6 py-7 text-white sm:px-9"><button type="button" onClick={() => setTicketAffiche(null)} aria-label="Fermer l'apercu du ticket" className="absolute right-4 top-4 grid size-10 place-items-center rounded-full border border-white/20 text-2xl leading-none text-white transition hover:bg-white/10">&times;</button><p className="text-xs font-bold uppercase tracking-[0.22em] text-campus-teal-300">CAMPUS GO &middot; ISGG B&eacute;nin</p><p className="mt-5 text-xs font-semibold uppercase tracking-[0.18em] text-slate-300">Ticket de sortie</p><h2 id="apercu-ticket-title" className="mt-2 pr-8 text-2xl font-semibold sm:text-3xl">{ticketAffiche.sortieTitre}</h2><div className="mt-5 inline-flex rounded-xl border border-campus-teal-400/50 bg-campus-teal-400/10 px-4 py-2 font-mono text-sm font-bold tracking-[0.12em] text-campus-teal-200">{formatTicketNumber(ticketAffiche.numero)}</div></div>
+        <div className="grid gap-6 p-6 sm:grid-cols-2 sm:p-9"><div><p className="text-xs font-bold uppercase tracking-wider text-campus-teal-700">&Eacute;tudiant</p><p className="mt-2 text-lg font-semibold">{ticketAffiche.prenom} {ticketAffiche.nom}</p><p className="mt-1 text-sm text-slate-600">Matricule : {ticketAffiche.matricule}</p><p className="mt-1 text-sm text-slate-600">{ticketAffiche.filiere} &middot; {ticketAffiche.niveau}</p></div><div><p className="text-xs font-bold uppercase tracking-wider text-campus-teal-700">D&eacute;part</p><p className="mt-2 font-semibold">{formatDate(ticketAffiche.dateSortie)} &agrave; {ticketAffiche.heureDepart?.slice(0, 5)}</p><p className="mt-1 text-sm text-slate-600">{ticketAffiche.lieuDepart}</p></div><div className="sm:col-span-2"><div className="flex items-center justify-between gap-4 rounded-2xl bg-slate-50 px-5 py-4"><span className="text-sm font-medium text-slate-600">Montant pay&eacute;</span><span className="text-lg font-bold text-campus-navy-950">{formatTicketAmount(ticketAffiche.montantPaye)}</span></div></div></div>
+        <div className="flex flex-wrap justify-end gap-3 border-t border-campus-slate-200 bg-slate-50 px-6 py-4 sm:px-9"><button type="button" onClick={() => setTicketAffiche(null)} className={secondaryButton}>Fermer</button><a href={`/api/tickets/${ticketAffiche.id}/pdf`} download className={buttonClass}><Download size={16} /> T&eacute;l&eacute;charger le PDF</a></div>
+      </section>
+    </div>}
+  </StudentLayout>
 }
 
 export function PaiementRetourPage() {

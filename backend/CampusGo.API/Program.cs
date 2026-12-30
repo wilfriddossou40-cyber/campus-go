@@ -24,6 +24,7 @@ builder.Services.AddScoped<IPasswordHasher<Utilisateur>, PasswordHasher<Utilisat
 builder.Services.AddAuthentificationCampusGo();
 builder.Services.Configure<FedaPayOptions>(builder.Configuration.GetSection("FedaPay"));
 builder.Services.AddHttpClient<FedaPayService>();
+builder.Services.AddScoped<TicketService>();
 
 var connectionString = builder.Configuration.GetConnectionString("CampusGoConnection")
     ?? throw new InvalidOperationException("Connection string 'CampusGoConnection' is not configured.");

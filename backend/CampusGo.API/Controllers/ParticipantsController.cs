@@ -15,69 +15,42 @@ public sealed class ParticipantsController(CampusGoDbContext db) : ControllerBas
 {
     [HttpGet]
     [ProducesResponseType(typeof(IEnumerable<ParticipantSortieResponse>), StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> Lister(int sortieId)
+    public async Task<IActionResult> Lister(
+        int sortieId,
+        [FromQuery] string? filiere,
+        CancellationToken cancellationToken)
     {
-        if (!await SortieAppartientAOrganisateur(sortieId)) return NotFound();
+        var organisateurId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+        var sortieExiste = await db.Sorties.AsNoTracking()
+            .AnyAsync(sortie => sortie.Id == sortieId && sortie.OrganisateurId == organisateurId, cancellationToken);
+        if (!sortieExiste) return NotFound();
 
-        var participants = await db.Reservations
-            .AsNoTracking()
-            .Where(reservation => reservation.SortieId == sortieId)
-            .OrderBy(reservation => reservation.Etudiant.Nom)
-            .ThenBy(reservation => reservation.Etudiant.Prenom)
-            .Select(reservation => new ParticipantSortieResponse(
-                reservation.Id,
-                reservation.CodeReservation,
-                reservation.DateReservation,
-                reservation.Etudiant.Nom,
-                reservation.Etudiant.Prenom,
-                reservation.Etudiant.Matricule,
-                reservation.Etudiant.Email,
-                reservation.Etudiant.Filiere,
-                reservation.Etudiant.Niveau,
-                reservation.Statut,
-                reservation.Presence))
-            .ToListAsync();
+        var query = db.Tickets.AsNoTracking()
+            .Where(ticket => ticket.Reservation.SortieId == sortieId
+                && ticket.Reservation.Statut == StatutReservation.Confirmee
+                && (ticket.Reservation.Sortie.Prix == 0
+                    || ticket.Reservation.Paiement!.Statut == StatutPaiement.Reussi));
+        if (!string.IsNullOrWhiteSpace(filiere))
+        {
+            var filtre = filiere.Trim().ToLowerInvariant();
+            query = query.Where(ticket => ticket.Filiere.ToLower() == filtre);
+        }
+
+        var participants = await query
+            .OrderBy(ticket => ticket.Filiere.ToLower())
+            .ThenBy(ticket => ticket.Niveau.ToLower())
+            .ThenBy(ticket => ticket.Nom.ToLower())
+            .ThenBy(ticket => ticket.Prenom.ToLower())
+            .Select(ticket => new ParticipantSortieResponse(
+                ticket.ReservationId,
+                ticket.Matricule,
+                ticket.Nom,
+                ticket.Prenom,
+                ticket.Filiere,
+                ticket.Niveau))
+            .ToListAsync(cancellationToken);
 
         return Ok(participants);
     }
-
-    [HttpPut("{reservationId:int}/presence")]
-    [ProducesResponseType(typeof(ParticipantSortieResponse), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(StatusCodes.Status403Forbidden)]
-    [ProducesResponseType(StatusCodes.Status404NotFound)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
-    public async Task<IActionResult> MarquerPresence(
-        int sortieId,
-        int reservationId,
-        PresenceParticipantRequest request)
-    {
-        if (!await SortieAppartientAOrganisateur(sortieId)) return NotFound();
-
-        var reservation = await db.Reservations
-            .Include(item => item.Etudiant)
-            .SingleOrDefaultAsync(item => item.Id == reservationId && item.SortieId == sortieId);
-        if (reservation is null) return NotFound();
-        if (reservation.Statut != StatutReservation.Confirmee)
-        {
-            return Conflict(new ProblemDetails
-            {
-                Status = StatusCodes.Status409Conflict,
-                Title = "Présence indisponible",
-                Detail = "Seules les réservations confirmées peuvent être pointées."
-            });
-        }
-
-        reservation.Presence = request.Presence!.Value;
-        await db.SaveChangesAsync();
-        return Ok(ParticipantSortieResponse.Depuis(reservation));
-    }
-
-    private Task<bool> SortieAppartientAOrganisateur(int sortieId) => db.Sorties
-        .AsNoTracking()
-        .AnyAsync(sortie => sortie.Id == sortieId && sortie.OrganisateurId == IdOrganisateurConnecte);
-
-    private int IdOrganisateurConnecte => int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
 }

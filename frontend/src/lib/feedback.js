@@ -38,8 +38,6 @@ export const feedbackMessages = {
   reservationCancelled: 'Votre réservation a été annulée.',
   paymentConfirmed: 'Paiement confirmé. Votre réservation est validée.',
   paymentReceivedAfterCancellation: 'Le paiement a été confirmé après l’annulation de la réservation. Contactez l’organisateur pour régulariser la situation.',
-  presenceSetPresent: 'Le participant a été marqué présent.',
-  presenceSetAbsent: 'Le participant a été marqué absent.',
   passwordMismatch: 'Les mots de passe ne correspondent pas.',
 }
 
