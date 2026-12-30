@@ -16,12 +16,26 @@ public sealed class EtudiantsController(
     IPasswordHasher<Utilisateur> passwordHasher) : ControllerBase
 {
     [AllowAnonymous]
+    [HttpGet("options-inscription")]
+    public IActionResult OptionsInscription() => Ok(new
+    {
+        filieres = CatalogueEtudiant.Filieres,
+        niveaux = CatalogueEtudiant.Niveaux
+    });
+
+    [AllowAnonymous]
     [HttpPost("inscription")]
     [ProducesResponseType(typeof(EtudiantInscritResponse), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
     public async Task<IActionResult> Inscrire(InscriptionEtudiantRequest request)
     {
+        var filiere = CatalogueEtudiant.NormaliserFiliere(request.Filiere);
+        var niveau = CatalogueEtudiant.NormaliserNiveau(request.Niveau);
+        if (filiere is null) ModelState.AddModelError(nameof(request.Filiere), "Choisissez une filière dans la liste proposée.");
+        if (niveau is null) ModelState.AddModelError(nameof(request.Niveau), "Choisissez un niveau dans la liste proposée.");
+        if (!ModelState.IsValid) return ValidationProblem(ModelState);
+
         var email = request.Email.Trim().ToLowerInvariant();
         var matricule = request.Matricule.Trim().ToUpperInvariant();
 
@@ -41,8 +55,8 @@ public sealed class EtudiantsController(
             Prenom = request.Prenom.Trim(),
             Matricule = matricule,
             Email = email,
-            Filiere = request.Filiere.Trim(),
-            Niveau = request.Niveau.Trim(),
+            Filiere = filiere!,
+            Niveau = niveau!,
             Role = RoleUtilisateur.Etudiant,
             DateCreation = DateTime.UtcNow
         };

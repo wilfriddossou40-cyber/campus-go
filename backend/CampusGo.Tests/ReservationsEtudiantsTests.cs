@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Text;
 using System.Text.Json;
 using CampusGo.API.Data;
 using CampusGo.API.Models;
@@ -106,6 +107,9 @@ public sealed class ReservationsEtudiantsTests : IDisposable
         using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
         return document.RootElement.Clone();
     }
+
+    private static string PdfTexte(string texte) =>
+        $"<{Convert.ToHexString(Encoding.Latin1.GetBytes(texte))}> Tj";
 
     [Fact]
     public async Task ReservationGratuite_ConfirmeEtApparaitDansMesReservations()
@@ -230,6 +234,8 @@ public sealed class ReservationsEtudiantsTests : IDisposable
         Assert.Contains("fedapay.com", checkoutJson.GetProperty("checkoutUrl").GetString());
         var paiementId = checkoutJson.GetProperty("paiementId").GetInt32();
 
+        Assert.Empty((await LireJsonAsync(await etudiant.GetAsync("/api/tickets/miennes"))).EnumerateArray());
+
         var verification = await etudiant.GetAsync($"/api/paiements/{paiementId}/verifier");
         Assert.Equal(HttpStatusCode.OK, verification.StatusCode);
         var paiementVerifie = await LireJsonAsync(verification);
@@ -242,6 +248,37 @@ public sealed class ReservationsEtudiantsTests : IDisposable
         var db = scope.ServiceProvider.GetRequiredService<CampusGoDbContext>();
         Assert.Equal(StatutReservation.Confirmee,
             (await db.Reservations.SingleAsync(item => item.Id == reservationId)).Statut);
+        var tickets = (await LireJsonAsync(await etudiant.GetAsync("/api/tickets/miennes"))).EnumerateArray().ToArray();
+        var ticket = Assert.Single(tickets);
+        Assert.Equal(reservationId, ticket.GetProperty("reservationId").GetInt32());
+        Assert.Equal(2500m, ticket.GetProperty("montantPaye").GetDecimal());
+        using var pdf = await etudiant.GetAsync($"/api/tickets/{ticket.GetProperty("id").GetInt32()}/pdf");
+        var pdfContent = Encoding.Latin1.GetString(await pdf.Content.ReadAsByteArrayAsync());
+        Assert.Equal(HttpStatusCode.OK, pdf.StatusCode);
+        Assert.Contains(PdfTexte("2 500 FCFA"), pdfContent);
+
+        Assert.Equal(HttpStatusCode.OK,
+            (await etudiant.GetAsync($"/api/paiements/{paiementId}/verifier")).StatusCode);
+        Assert.Single((await LireJsonAsync(await etudiant.GetAsync("/api/tickets/miennes"))).EnumerateArray());
+    }
+
+    [Fact]
+    public async Task PaiementEnAttente_NeCreePasDeTicket()
+    {
+        var (_, _, sortieId) = await SortieEtOrganisateurAsync(prix: 2500);
+        var (_, etudiant) = await UtilisateurConnecteAsync(
+            RoleUtilisateur.Etudiant, "paiement.attente@example.com", "ETU-2026-114");
+        var creation = await etudiant.PostAsJsonAsync(EndpointReservations, new { sortieId });
+        var reservationId = (await LireJsonAsync(creation)).GetProperty("id").GetInt32();
+        var checkout = await etudiant.PostAsync($"/api/paiements/reservations/{reservationId}/checkout", null);
+        var paiementId = (await LireJsonAsync(checkout)).GetProperty("paiementId").GetInt32();
+        _factory.FedaPay.TransactionStatus = "pending";
+
+        var verification = await etudiant.GetAsync($"/api/paiements/{paiementId}/verifier");
+
+        Assert.Equal(HttpStatusCode.OK, verification.StatusCode);
+        Assert.Equal("EnAttente", (await LireJsonAsync(verification)).GetProperty("statutPaiement").GetString());
+        Assert.Empty((await LireJsonAsync(await etudiant.GetAsync("/api/tickets/miennes"))).EnumerateArray());
     }
 
     [Fact]
@@ -264,6 +301,7 @@ public sealed class ReservationsEtudiantsTests : IDisposable
         var resultat = await LireJsonAsync(verification);
         Assert.Equal("Echoue", resultat.GetProperty("statutPaiement").GetString());
         Assert.Equal("Annulee", resultat.GetProperty("statutReservation").GetString());
+        Assert.Empty((await LireJsonAsync(await premier.GetAsync("/api/tickets/miennes"))).EnumerateArray());
         Assert.Equal(HttpStatusCode.Created,
             (await second.PostAsJsonAsync(EndpointReservations, new { sortieId })).StatusCode);
     }

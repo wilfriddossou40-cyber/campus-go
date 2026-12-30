@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import HomePage from '@/pages/public/HomePage.jsx'
-import { OrganizerDashboardPage, OrganizerOutingFormPage, OrganizerOutingsPage, OrganizerParticipantsPage } from '@/pages/OrganizerPages.jsx'
+import { OrganizerDashboardPage, OrganizerOutingFormPage, OrganizerOutingsPage, OrganizerParticipantsPage, OrganizerTicketsPage } from '@/pages/OrganizerPages.jsx'
 import { api } from '@/lib/api.js'
 import {
   LoginPage,
@@ -10,6 +10,7 @@ import {
   PaiementRetourPage,
   ReservationsPage,
   SignupPage,
+  TicketsPage,
 } from '@/pages/StudentPages.jsx'
 
 function StudentAccess({ children }) {
@@ -40,10 +41,12 @@ export default function App() {
   if (path === '/inscription') return <SignupPage />
   if (path === '/sorties') return <StudentAccess><OutingsPage /></StudentAccess>
   if (path === '/reservations') return <ReservationsPage />
+  if (path === '/tickets') return <StudentAccess><TicketsPage /></StudentAccess>
   if (path === '/paiements') return <PaiementsPage />
   if (path === '/paiement/retour') return <PaiementRetourPage />
   if (path === '/organisateur') return <OrganizerDashboardPage />
   if (path === '/organisateur/sorties') return <OrganizerOutingsPage />
+  if (path === '/organisateur/tickets') return <OrganizerTicketsPage />
   const participantsMatch = path.match(/^\/organisateur\/sorties\/(\d+)\/participants$/)
   if (participantsMatch) return <OrganizerParticipantsPage id={participantsMatch[1]} />
   if (path === '/organisateur/sorties/nouveau') return <OrganizerOutingFormPage />
