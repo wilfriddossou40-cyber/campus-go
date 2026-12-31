@@ -1,4 +1,6 @@
+using System.Globalization;
 using System.Security.Claims;
+using System.Text;
 using CampusGo.API.Data;
 using CampusGo.API.Dtos;
 using CampusGo.API.Models;
@@ -81,9 +83,12 @@ public sealed class TicketsOrganisateurController(CampusGoDbContext db) : Contro
 
     private int IdOrganisateurConnecte => int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
 
-    private static string Slug(string value) => string.Concat(value
-        .Trim()
-        .ToLowerInvariant()
-        .Select(character => char.IsLetterOrDigit(character) ? character : '-'))
-        .Trim('-');
+    private static string Slug(string value)
+    {
+        var sansAccents = value.Trim().Normalize(NormalizationForm.FormD);
+        var caracteres = sansAccents
+            .Where(character => CharUnicodeInfo.GetUnicodeCategory(character) != UnicodeCategory.NonSpacingMark)
+            .Select(character => char.IsLetterOrDigit(character) ? char.ToLowerInvariant(character) : '-');
+        return string.Concat(caracteres).Trim('-');
+    }
 }

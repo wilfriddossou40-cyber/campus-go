@@ -14,6 +14,8 @@ function createApiError(response, problem) {
         if (/required/i.test(message)) return 'Ce champ est obligatoire.'
         if (/valid email|valid e-mail/i.test(message)) return 'Saisissez une adresse e-mail valide.'
         if (/between .* characters|at least .* characters/i.test(message)) return 'La longueur saisie n’est pas valide.'
+        if (/choisissez une fili/i.test(message)) return 'Choisissez une filière dans la liste proposée.'
+        if (/choisissez un niveau/i.test(message)) return 'Choisissez un niveau dans la liste proposée.'
         return 'Vérifiez cette valeur.'
       })
     }

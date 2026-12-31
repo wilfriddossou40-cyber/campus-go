@@ -45,7 +45,7 @@ public sealed class GestionProfilTests : IDisposable
         string matricule,
         string nom = "Dupont",
         string prenom = "Jean",
-        string filiere = "GI",
+        string filiere = "Génie Informatique",
         string niveau = "L3")
     {
         using var scope = _factory.Services.CreateScope();
@@ -98,7 +98,7 @@ public sealed class GestionProfilTests : IDisposable
         ["nom"] = "Martin",
         ["prenom"] = "Alice",
         ["email"] = "alice.martin@example.com",
-        ["filiere"] = "GC",
+        ["filiere"] = "Génie Civil",
         ["niveau"] = "M2"
     };
 
@@ -182,7 +182,7 @@ public sealed class GestionProfilTests : IDisposable
         Assert.Equal("Jean", racine.GetProperty("prenom").GetString());
         Assert.Equal("ETU-2026-001", racine.GetProperty("matricule").GetString());
         Assert.Equal("jean.dupont@example.com", racine.GetProperty("email").GetString());
-        Assert.Equal("GI", racine.GetProperty("filiere").GetString());
+        Assert.Equal("Génie Informatique", racine.GetProperty("filiere").GetString());
         Assert.Equal("L3", racine.GetProperty("niveau").GetString());
         Assert.Equal("Etudiant", racine.GetProperty("role").GetString());
         Assert.DoesNotContain(etudiant.MotDePasseHash, json);
@@ -198,7 +198,7 @@ public sealed class GestionProfilTests : IDisposable
             "ORG-2026-001",
             "Kossi",
             "Paul",
-            "Administration",
+            "Gestion des Marchés Publics",
             "M1");
         var client = await ConnecterAsync("paul.kossi@example.com");
 
@@ -212,7 +212,7 @@ public sealed class GestionProfilTests : IDisposable
         Assert.Equal("Paul", racine.GetProperty("prenom").GetString());
         Assert.Equal("ORG-2026-001", racine.GetProperty("matricule").GetString());
         Assert.Equal("paul.kossi@example.com", racine.GetProperty("email").GetString());
-        Assert.Equal("Administration", racine.GetProperty("filiere").GetString());
+        Assert.Equal("Gestion des Marchés Publics", racine.GetProperty("filiere").GetString());
         Assert.Equal("M1", racine.GetProperty("niveau").GetString());
         Assert.Equal("Organisateur", racine.GetProperty("role").GetString());
         Assert.DoesNotContain(organisateur.MotDePasseHash, json);
@@ -267,7 +267,7 @@ public sealed class GestionProfilTests : IDisposable
         Assert.Equal("Martin", racine.GetProperty("nom").GetString());
         Assert.Equal("Alice", racine.GetProperty("prenom").GetString());
         Assert.Equal("alice.martin@example.com", racine.GetProperty("email").GetString());
-        Assert.Equal("GC", racine.GetProperty("filiere").GetString());
+        Assert.Equal("Génie Civil", racine.GetProperty("filiere").GetString());
         Assert.Equal("M2", racine.GetProperty("niveau").GetString());
         Assert.Equal("Etudiant", racine.GetProperty("role").GetString());
         Assert.Equal("ETU-2026-001", racine.GetProperty("matricule").GetString());
@@ -276,7 +276,7 @@ public sealed class GestionProfilTests : IDisposable
         Assert.Equal("Martin", modifie.Nom);
         Assert.Equal("Alice", modifie.Prenom);
         Assert.Equal("alice.martin@example.com", modifie.Email);
-        Assert.Equal("GC", modifie.Filiere);
+        Assert.Equal("Génie Civil", modifie.Filiere);
         Assert.Equal("M2", modifie.Niveau);
         Assert.Equal("ETU-2026-001", modifie.Matricule);
         Assert.Equal(RoleUtilisateur.Etudiant, modifie.Role);
@@ -409,7 +409,7 @@ public sealed class GestionProfilTests : IDisposable
         Assert.Equal("jean.dupont@example.com", apres.Email);
         Assert.Equal("Dupont", apres.Nom);
         Assert.Equal("Jean", apres.Prenom);
-        Assert.Equal("GI", apres.Filiere);
+        Assert.Equal("Génie Informatique", apres.Filiere);
         Assert.Equal("L3", apres.Niveau);
         Assert.Equal(hashInitial, apres.MotDePasseHash);
         Assert.Equal(0, apres.VersionSession);
@@ -440,7 +440,7 @@ public sealed class GestionProfilTests : IDisposable
         Assert.Equal("Dupont", apres.Nom);
         Assert.Equal("Jean", apres.Prenom);
         Assert.Equal("jean.dupont@example.com", apres.Email);
-        Assert.Equal("GI", apres.Filiere);
+        Assert.Equal("Génie Informatique", apres.Filiere);
         Assert.Equal("L3", apres.Niveau);
         Assert.Equal(hashInitial, apres.MotDePasseHash);
         Assert.Equal(0, apres.VersionSession);
@@ -473,7 +473,7 @@ public sealed class GestionProfilTests : IDisposable
 
         var apres = await LireUtilisateurParEmailAsync("jean.dupont@example.com");
         Assert.Equal("Dupont", apres.Nom);
-        Assert.Equal("GI", apres.Filiere);
+        Assert.Equal("Génie Informatique", apres.Filiere);
     }
 
     [Fact]
@@ -689,7 +689,7 @@ public sealed class GestionProfilTests : IDisposable
             prenom = "Jean",
             matricule = "ETU-2026-050",
             email = "nouveau.etudiant@example.com",
-            filiere = "GI",
+            filiere = "Génie Informatique",
             niveau = "L3",
             motDePasse = MotDePasse
         });

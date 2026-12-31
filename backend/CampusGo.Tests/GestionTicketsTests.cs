@@ -27,14 +27,14 @@ public sealed class GestionTicketsTests : IDisposable
     public async Task SortieGratuite_CreeUnTicketAvecMontantNulEtPdfEtudiant()
     {
         var (_, sortieId) = await CreerSortieAsync(0);
-        var (etudiant, _) = await UtilisateurConnecteAsync(RoleUtilisateur.Etudiant, "GI", "L2");
+        var (etudiant, _) = await UtilisateurConnecteAsync(RoleUtilisateur.Etudiant, "Génie Informatique", "L2");
 
         var reservation = await etudiant.PostAsJsonAsync("/api/reservations", new { sortieId });
         Assert.Equal(HttpStatusCode.Created, reservation.StatusCode);
         var tickets = (await LireJsonAsync(await etudiant.GetAsync("/api/tickets/miennes"))).EnumerateArray().ToArray();
         var ticket = Assert.Single(tickets);
         Assert.Equal(0m, ticket.GetProperty("montantPaye").GetDecimal());
-        Assert.Equal("GI", ticket.GetProperty("filiere").GetString());
+        Assert.Equal("Génie Informatique", ticket.GetProperty("filiere").GetString());
         Assert.Equal("L2", ticket.GetProperty("niveau").GetString());
         Assert.Matches("^CG-[0-9A-F]{12}$", ticket.GetProperty("numero").GetString());
 
@@ -57,9 +57,9 @@ public sealed class GestionTicketsTests : IDisposable
     public async Task TicketEtPdf_EtudiantNeVoitQueLesSiensEtOrganisateurNePeutPasLesLire()
     {
         var (_, sortieId) = await CreerSortieAsync(0);
-        var (proprietaire, _) = await UtilisateurConnecteAsync(RoleUtilisateur.Etudiant, "GI", "L1");
-        var (autreEtudiant, _) = await UtilisateurConnecteAsync(RoleUtilisateur.Etudiant, "GC", "L2");
-        var (organisateur, _) = await UtilisateurConnecteAsync(RoleUtilisateur.Organisateur, "GE", "M1");
+        var (proprietaire, _) = await UtilisateurConnecteAsync(RoleUtilisateur.Etudiant, "Génie Informatique", "L1");
+        var (autreEtudiant, _) = await UtilisateurConnecteAsync(RoleUtilisateur.Etudiant, "Génie Civil", "L2");
+        var (organisateur, _) = await UtilisateurConnecteAsync(RoleUtilisateur.Organisateur, "Gestion des Marchés Publics", "M1");
 
         await proprietaire.PostAsJsonAsync("/api/reservations", new { sortieId });
         var ticket = Assert.Single((await LireJsonAsync(await proprietaire.GetAsync("/api/tickets/miennes"))).EnumerateArray().ToArray());
@@ -74,23 +74,24 @@ public sealed class GestionTicketsTests : IDisposable
     public async Task OrganisateurFiltreLesTicketsParFiliereEtTelechargeLaListePdf()
     {
         var (organisateur, sortieId) = await CreerSortieAsync(0);
-        var (etudiantGi, _) = await UtilisateurConnecteAsync(RoleUtilisateur.Etudiant, "GI", "L2");
-        var (etudiantGc, _) = await UtilisateurConnecteAsync(RoleUtilisateur.Etudiant, "GC", "L3");
-        var (autreOrganisateur, _) = await UtilisateurConnecteAsync(RoleUtilisateur.Organisateur, "GE", "M1");
+        var (etudiantGi, _) = await UtilisateurConnecteAsync(RoleUtilisateur.Etudiant, "Génie Informatique", "L2");
+        var (etudiantGc, _) = await UtilisateurConnecteAsync(RoleUtilisateur.Etudiant, "Génie Civil", "L3");
+        var (autreOrganisateur, _) = await UtilisateurConnecteAsync(RoleUtilisateur.Organisateur, "Gestion des Marchés Publics", "M1");
         await etudiantGi.PostAsJsonAsync("/api/reservations", new { sortieId });
         await etudiantGc.PostAsJsonAsync("/api/reservations", new { sortieId });
 
         var tous = (await LireJsonAsync(await organisateur.GetAsync($"/api/sorties/{sortieId}/tickets"))).EnumerateArray().ToArray();
         Assert.Equal(2, tous.Length);
-        Assert.Equal(new[] { "GC", "GI" }, tous.Select(item => item.GetProperty("filiere").GetString()).Order().ToArray());
+        Assert.Equal(new[] { "Génie Civil", "Génie Informatique" }, tous.Select(item => item.GetProperty("filiere").GetString()).Order().ToArray());
 
-        var filtres = (await LireJsonAsync(await organisateur.GetAsync($"/api/sorties/{sortieId}/tickets?filiere=GI"))).EnumerateArray().ToArray();
-        Assert.Equal("GI", Assert.Single(filtres).GetProperty("filiere").GetString());
+        var filiereUrl = Uri.EscapeDataString("Génie Informatique");
+        var filtres = (await LireJsonAsync(await organisateur.GetAsync($"/api/sorties/{sortieId}/tickets?filiere={filiereUrl}"))).EnumerateArray().ToArray();
+        Assert.Equal("Génie Informatique", Assert.Single(filtres).GetProperty("filiere").GetString());
 
-        using var pdf = await organisateur.GetAsync($"/api/sorties/{sortieId}/tickets/pdf?filiere=GI");
+        using var pdf = await organisateur.GetAsync($"/api/sorties/{sortieId}/tickets/pdf?filiere={filiereUrl}");
         Assert.Equal(HttpStatusCode.OK, pdf.StatusCode);
         Assert.Equal("application/pdf", pdf.Content.Headers.ContentType?.MediaType);
-        Assert.Contains($"participants-sortie-{sortieId}-gi.pdf", pdf.Content.Headers.ContentDisposition?.FileName ?? "");
+        Assert.Contains($"participants-sortie-{sortieId}-genie-informatique.pdf", pdf.Content.Headers.ContentDisposition?.FileName ?? "");
         var ticketNumero = filtres[0].GetProperty("numero").GetString()!;
         var pdfBytes = await pdf.Content.ReadAsByteArrayAsync();
         var pdfContent = Encoding.Latin1.GetString(pdfBytes);
@@ -106,7 +107,7 @@ public sealed class GestionTicketsTests : IDisposable
 
     private async Task<(HttpClient Organisateur, int SortieId)> CreerSortieAsync(decimal prix)
     {
-        var (client, _) = await UtilisateurConnecteAsync(RoleUtilisateur.Organisateur, "GE", "M1");
+        var (client, _) = await UtilisateurConnecteAsync(RoleUtilisateur.Organisateur, "Gestion des Marchés Publics", "M1");
         var date = DateTime.SpecifyKind(DateTime.UtcNow.Date.AddDays(10), DateTimeKind.Utc);
         var response = await client.PostAsJsonAsync("/api/sorties", new
         {
