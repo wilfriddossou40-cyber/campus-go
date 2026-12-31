@@ -52,7 +52,7 @@ public sealed class ProtectionRoutesAutorisationsTests : IDisposable
             Prenom = "Prenom",
             Matricule = matricule,
             Email = email,
-            Filiere = "Informatique",
+            Filiere = "GI",
             Niveau = "L3",
             Role = role,
             DateCreation = DateTime.UtcNow
@@ -89,7 +89,7 @@ public sealed class ProtectionRoutesAutorisationsTests : IDisposable
             prenom = "Jean",
             matricule = "ETU-2026-010",
             email = "etudiant@example.com",
-            filiere = "Informatique",
+            filiere = "GI",
             niveau = "L3",
             motDePasse = MotDePasse
         });
@@ -166,7 +166,7 @@ public sealed class ProtectionRoutesAutorisationsTests : IDisposable
             prenom = "Jean",
             matricule = "ETU-2026-011",
             email = "public@example.com",
-            filiere = "Informatique",
+            filiere = "GI",
             niveau = "L3",
             motDePasse = MotDePasse
         });
@@ -426,7 +426,7 @@ public sealed class ProtectionRoutesAutorisationsTests : IDisposable
             ["prenom"] = "Jean",
             ["matricule"] = "ETU-2026-012",
             ["email"] = "etudiant@example.com",
-            ["filiere"] = "Informatique",
+            ["filiere"] = "GI",
             ["niveau"] = "L3",
             ["motDePasse"] = MotDePasse,
             ["role"] = "Organisateur"

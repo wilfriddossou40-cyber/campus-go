@@ -38,7 +38,7 @@ public sealed class ConnexionDeconnexionTests : IDisposable
         ["prenom"] = "Jean",
         ["matricule"] = Matricule,
         ["email"] = Email,
-        ["filiere"] = "Informatique",
+        ["filiere"] = "GI",
         ["niveau"] = "L3",
         ["motDePasse"] = MotDePasse
     };
@@ -114,7 +114,7 @@ public sealed class ConnexionDeconnexionTests : IDisposable
         Assert.Equal("Jean", racine.GetProperty("prenom").GetString());
         Assert.Equal(Matricule, racine.GetProperty("matricule").GetString());
         Assert.Equal(Email, racine.GetProperty("email").GetString());
-        Assert.Equal("Informatique", racine.GetProperty("filiere").GetString());
+        Assert.Equal("GI", racine.GetProperty("filiere").GetString());
         Assert.Equal("L3", racine.GetProperty("niveau").GetString());
         Assert.Equal("Etudiant", racine.GetProperty("role").GetString());
         Assert.False(racine.TryGetProperty("motDePasseHash", out _));

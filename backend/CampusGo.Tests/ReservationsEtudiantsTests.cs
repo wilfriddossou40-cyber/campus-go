@@ -49,7 +49,7 @@ public sealed class ReservationsEtudiantsTests : IDisposable
             Prenom = "Prenom",
             Matricule = matricule,
             Email = email,
-            Filiere = "Informatique",
+            Filiere = "GI",
             Niveau = "L3",
             Role = role,
             DateCreation = DateTime.UtcNow

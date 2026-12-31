@@ -61,7 +61,7 @@ public sealed class ImagesSortiesTests : IDisposable
             Prenom = "Prenom",
             Matricule = matricule,
             Email = email.ToLowerInvariant(),
-            Filiere = "Informatique",
+            Filiere = "GI",
             Niveau = "L3",
             Role = role,
             DateCreation = DateTime.UtcNow

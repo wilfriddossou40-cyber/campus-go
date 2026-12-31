@@ -45,7 +45,7 @@ public sealed class GestionProfilTests : IDisposable
         string matricule,
         string nom = "Dupont",
         string prenom = "Jean",
-        string filiere = "Informatique",
+        string filiere = "GI",
         string niveau = "L3")
     {
         using var scope = _factory.Services.CreateScope();
@@ -98,7 +98,7 @@ public sealed class GestionProfilTests : IDisposable
         ["nom"] = "Martin",
         ["prenom"] = "Alice",
         ["email"] = "alice.martin@example.com",
-        ["filiere"] = "Génie logiciel",
+        ["filiere"] = "GC",
         ["niveau"] = "M2"
     };
 
@@ -182,7 +182,7 @@ public sealed class GestionProfilTests : IDisposable
         Assert.Equal("Jean", racine.GetProperty("prenom").GetString());
         Assert.Equal("ETU-2026-001", racine.GetProperty("matricule").GetString());
         Assert.Equal("jean.dupont@example.com", racine.GetProperty("email").GetString());
-        Assert.Equal("Informatique", racine.GetProperty("filiere").GetString());
+        Assert.Equal("GI", racine.GetProperty("filiere").GetString());
         Assert.Equal("L3", racine.GetProperty("niveau").GetString());
         Assert.Equal("Etudiant", racine.GetProperty("role").GetString());
         Assert.DoesNotContain(etudiant.MotDePasseHash, json);
@@ -267,7 +267,7 @@ public sealed class GestionProfilTests : IDisposable
         Assert.Equal("Martin", racine.GetProperty("nom").GetString());
         Assert.Equal("Alice", racine.GetProperty("prenom").GetString());
         Assert.Equal("alice.martin@example.com", racine.GetProperty("email").GetString());
-        Assert.Equal("Génie logiciel", racine.GetProperty("filiere").GetString());
+        Assert.Equal("GC", racine.GetProperty("filiere").GetString());
         Assert.Equal("M2", racine.GetProperty("niveau").GetString());
         Assert.Equal("Etudiant", racine.GetProperty("role").GetString());
         Assert.Equal("ETU-2026-001", racine.GetProperty("matricule").GetString());
@@ -276,7 +276,7 @@ public sealed class GestionProfilTests : IDisposable
         Assert.Equal("Martin", modifie.Nom);
         Assert.Equal("Alice", modifie.Prenom);
         Assert.Equal("alice.martin@example.com", modifie.Email);
-        Assert.Equal("Génie logiciel", modifie.Filiere);
+        Assert.Equal("GC", modifie.Filiere);
         Assert.Equal("M2", modifie.Niveau);
         Assert.Equal("ETU-2026-001", modifie.Matricule);
         Assert.Equal(RoleUtilisateur.Etudiant, modifie.Role);
@@ -409,7 +409,7 @@ public sealed class GestionProfilTests : IDisposable
         Assert.Equal("jean.dupont@example.com", apres.Email);
         Assert.Equal("Dupont", apres.Nom);
         Assert.Equal("Jean", apres.Prenom);
-        Assert.Equal("Informatique", apres.Filiere);
+        Assert.Equal("GI", apres.Filiere);
         Assert.Equal("L3", apres.Niveau);
         Assert.Equal(hashInitial, apres.MotDePasseHash);
         Assert.Equal(0, apres.VersionSession);
@@ -440,7 +440,7 @@ public sealed class GestionProfilTests : IDisposable
         Assert.Equal("Dupont", apres.Nom);
         Assert.Equal("Jean", apres.Prenom);
         Assert.Equal("jean.dupont@example.com", apres.Email);
-        Assert.Equal("Informatique", apres.Filiere);
+        Assert.Equal("GI", apres.Filiere);
         Assert.Equal("L3", apres.Niveau);
         Assert.Equal(hashInitial, apres.MotDePasseHash);
         Assert.Equal(0, apres.VersionSession);
@@ -473,7 +473,7 @@ public sealed class GestionProfilTests : IDisposable
 
         var apres = await LireUtilisateurParEmailAsync("jean.dupont@example.com");
         Assert.Equal("Dupont", apres.Nom);
-        Assert.Equal("Informatique", apres.Filiere);
+        Assert.Equal("GI", apres.Filiere);
     }
 
     [Fact]
@@ -689,7 +689,7 @@ public sealed class GestionProfilTests : IDisposable
             prenom = "Jean",
             matricule = "ETU-2026-050",
             email = "nouveau.etudiant@example.com",
-            filiere = "Informatique",
+            filiere = "GI",
             niveau = "L3",
             motDePasse = MotDePasse
         });
