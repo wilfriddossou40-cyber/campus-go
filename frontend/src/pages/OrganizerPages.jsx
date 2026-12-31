@@ -1,18 +1,41 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { ArrowLeft, ArrowRight, Ban, CalendarDays, ClipboardList, Clock3, Download, LogOut, MapPin, Pencil, Plus, Search, Send, Trash2, Users, Wallet } from 'lucide-react'
+import {
+  ArrowLeft,
+  ArrowRight,
+  Ban,
+  CalendarDays,
+  ClipboardList,
+  Clock3,
+  Download,
+  LoaderCircle,
+  LogOut,
+  MapPin,
+  Menu,
+  Pencil,
+  Plus,
+  Search,
+  Send,
+  Trash2,
+  Users,
+  Wallet,
+  X,
+} from 'lucide-react'
 import { format, parseISO } from 'date-fns'
 import { fr } from 'date-fns/locale'
 import CampusGoBrand from '@/components/common/CampusGoBrand.jsx'
 import ConfirmDialog from '@/components/common/ConfirmDialog.jsx'
 import FormErrorSummary from '@/components/common/FormErrorSummary.jsx'
+import logoIsgg from '@/assets/logo-isgg.png'
 import { api } from '@/lib/api.js'
 import { feedbackMessages, fieldErrorsFor, messageForError, notifyAfterNavigation, notifyError, notifySuccess } from '@/lib/feedback.js'
 import { formatTicketNumber } from '@/lib/ticketFormat.js'
 
-const primaryButton = 'inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-campus-teal-500 px-5 text-sm font-semibold text-campus-navy-950 transition hover:-translate-y-0.5 hover:bg-campus-teal-300 disabled:cursor-wait disabled:opacity-60'
-const secondaryButton = 'inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-campus-slate-200 bg-white px-5 text-sm font-semibold text-campus-navy-950 transition hover:border-campus-teal-500 hover:bg-campus-teal-50 disabled:opacity-60'
-const dangerButton = 'inline-flex min-h-10 items-center justify-center gap-2 rounded-full px-3 text-sm font-semibold text-red-700 transition hover:bg-red-50 disabled:opacity-50'
-const inputClass = 'mt-2 min-h-11 w-full rounded-xl border border-campus-slate-200 bg-slate-50 px-4 text-sm text-campus-navy-950 outline-none transition focus:border-campus-teal-500 focus:ring-4 focus:ring-campus-teal-500/15'
+const primaryButton = 'cg-btn cg-btn-primary'
+const secondaryButton = 'cg-btn cg-btn-secondary'
+const dangerButton = 'cg-btn cg-btn-danger'
+const inputClass = 'cg-field'
+const spinnerClass = 'animate-spin motion-reduce:animate-none'
+const sectionTitleClass = 'font-heading text-xl font-extrabold tracking-[-0.025em] text-campus-ink-950 sm:text-2xl'
 
 function dateLabel(value) {
   return format(parseISO(value), 'd MMM yyyy', { locale: fr })
@@ -28,7 +51,7 @@ function localTime(value) {
 
 function ErrorBanner({ message }) {
   if (!message) return null
-  return <p role="alert" className="mt-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">{message}</p>
+  return <p role="alert" className="mt-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm leading-6 text-red-800">{message}</p>
 }
 
 function OrganizerLayout({ children, active = 'dashboard' }) {
@@ -59,50 +82,174 @@ function OrganizerLayout({ children, active = 'dashboard' }) {
     { id: 'sorties', label: 'Mes sorties', href: '/organisateur/sorties' },
     { id: 'tickets', label: 'Tickets', href: '/organisateur/tickets' },
   ]
-  return <div className="min-h-screen bg-slate-50 text-campus-navy-950">
-    <header className="relative z-20 bg-campus-navy-950 text-white">
-      <div className="mx-auto flex min-h-[76px] max-w-7xl items-center justify-between gap-4 px-5 sm:px-8 lg:px-12">
-        <CampusGoBrand />
-        <nav aria-label="Navigation organisateur" className="hidden items-center gap-9 md:flex">{links.map((link) => <a key={link.id} href={link.href} className={`border-b py-2 text-sm font-semibold transition-colors ${active === link.id ? 'border-campus-teal-500 text-campus-teal-500' : 'border-transparent text-slate-300 hover:text-white'}`}>{link.label}</a>)}</nav>
-        <div className="hidden items-center gap-3 sm:flex">
-          <div className="inline-flex min-h-11 items-center gap-2.5 rounded-full border border-white/15 bg-white/5 py-1 pl-1.5 pr-3.5 text-white">
-            <span aria-hidden="true" className="grid size-8 shrink-0 place-items-center rounded-full border border-campus-teal-500/40 bg-campus-teal-500/10 text-xs font-semibold text-campus-teal-300">{initials || 'OR'}</span>
-            <span className="max-w-40 truncate text-xs font-semibold">{displayName}</span>
+  return (
+    <div className="flex min-h-screen flex-col bg-campus-sand-50 text-campus-ink-950">
+      <a href="#contenu" className="cg-skip-link">Aller au contenu principal</a>
+      <header className="relative z-20 border-b border-white/10 bg-campus-ink-950 text-white">
+        <div className="mx-auto flex min-h-[76px] max-w-7xl items-center justify-between gap-4 px-5 sm:px-8 lg:px-12">
+          <CampusGoBrand />
+          <nav aria-label="Navigation organisateur" className="hidden items-center gap-8 lg:flex">
+            {links.map((link) => (
+              <a
+                key={link.id}
+                href={link.href}
+                aria-current={active === link.id ? 'page' : undefined}
+                className={`border-b-2 py-2 text-[15px] font-semibold transition-colors ${
+                  active === link.id
+                    ? 'border-campus-brand-500 text-campus-brand-400'
+                    : 'border-transparent text-campus-sand-200 hover:text-white'
+                }`}
+              >
+                {link.label}
+              </a>
+            ))}
+          </nav>
+          <div className="hidden items-center gap-3 lg:flex">
+            <div className="inline-flex min-h-11 max-w-56 items-center gap-2.5 rounded-full border border-white/15 bg-white/5 py-1 pl-1.5 pr-4">
+              <span
+                aria-hidden="true"
+                className="grid size-8 shrink-0 place-items-center rounded-full bg-campus-brand-500 text-sm font-bold text-campus-ink-950"
+              >
+                {initials || 'OR'}
+              </span>
+              <span className="min-w-0">
+                <span className="block truncate text-sm font-semibold leading-5">{displayName}</span>
+                <span className="block text-[13px] font-medium leading-4 text-campus-sand-300">Organisateur</span>
+              </span>
+            </div>
+            <span aria-hidden="true" className="mx-1 h-6 w-px bg-white/15" />
+            <button
+              type="button"
+              onClick={logout}
+              aria-label="Déconnexion"
+              className="inline-flex min-h-11 items-center gap-2 rounded-full px-3 text-sm font-semibold text-campus-sand-200 transition hover:bg-white/5 hover:text-white"
+            >
+              <LogOut aria-hidden="true" size={16} /> Déconnexion
+            </button>
           </div>
-          <span aria-hidden="true" className="h-6 w-px bg-white/15" />
-          <button type="button" onClick={logout} aria-label="D&eacute;connexion" className="inline-flex min-h-10 items-center gap-2 rounded-full px-2 text-sm font-semibold text-slate-300 transition hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-campus-teal-500"><LogOut aria-hidden="true" size={16} /> D&eacute;connexion</button>
+          <button
+            type="button"
+            aria-label={menuOpen ? 'Fermer le menu' : 'Ouvrir le menu'}
+            aria-expanded={menuOpen}
+            aria-controls="organizer-mobile-navigation"
+            onClick={() => setMenuOpen((open) => !open)}
+            className="grid size-11 place-items-center rounded-xl border border-white/10 text-white transition hover:bg-white/10 lg:hidden"
+          >
+            {menuOpen ? <X aria-hidden="true" size={21} /> : <Menu aria-hidden="true" size={21} />}
+          </button>
         </div>
-        <button type="button" aria-label="Ouvrir le menu" aria-expanded={menuOpen} onClick={() => setMenuOpen((open) => !open)} className="grid size-11 place-items-center rounded-lg hover:bg-white/10 md:hidden"><span className="text-xl">{menuOpen ? '×' : '☰'}</span></button>
-      </div>
-      {menuOpen && <nav aria-label="Navigation organisateur mobile" className="border-t border-white/10 px-5 pb-5 pt-2 md:hidden">{links.map((link) => <a key={link.id} href={link.href} className="block border-b border-white/10 py-3 text-sm font-semibold">{link.label}</a>)}<button type="button" onClick={logout} className="pt-4 text-sm font-semibold text-slate-200">Déconnexion</button></nav>}
-    </header>
-    <main className="mx-auto min-h-[65vh] max-w-7xl px-5 py-10 sm:px-8 sm:py-12 lg:px-12">{authReady ? children : <div className="py-24 text-center text-sm text-slate-500">Chargement de votre espace…</div>}</main>
-    <footer className="bg-campus-navy-950 text-white"><div className="mx-auto flex max-w-7xl flex-col justify-between gap-5 px-5 py-8 text-sm sm:flex-row sm:items-center sm:px-8 lg:px-12"><div><CampusGoBrand /><p className="mt-3 text-xs text-slate-400">Espace organisateur · ISGG Bénin</p></div><nav className="flex flex-wrap gap-x-6 gap-y-3 font-semibold text-slate-300"><a href="/organisateur">Tableau de bord</a><a href="/organisateur/sorties">Mes sorties</a><a href="/organisateur/tickets">Tickets</a><a href="/">Accueil public</a></nav><p className="text-xs text-slate-400">© {new Date().getFullYear()} CAMPUS GO</p></div></footer>
-  </div>
+        {menuOpen && (
+          <nav
+            id="organizer-mobile-navigation"
+            aria-label="Navigation organisateur mobile"
+            className="border-t border-white/10 px-5 pb-5 pt-3 sm:px-8 lg:hidden"
+          >
+            {user && (
+              <div className="mb-3 flex items-center gap-3 rounded-2xl border border-white/10 bg-white/5 p-3">
+                <span
+                  aria-hidden="true"
+                  className="grid size-10 shrink-0 place-items-center rounded-full bg-campus-brand-500 text-sm font-bold text-campus-ink-950"
+                >
+                  {initials || 'OR'}
+                </span>
+                <span className="min-w-0">
+                  <span className="block truncate text-[15px] font-semibold text-white">{displayName}</span>
+                  <span className="mt-0.5 block text-[13px] font-medium text-campus-sand-300">Organisateur</span>
+                </span>
+              </div>
+            )}
+            <div className="flex flex-col">
+              {links.map((link) => (
+                <a
+                  key={link.id}
+                  href={link.href}
+                  aria-current={active === link.id ? 'page' : undefined}
+                  onClick={() => setMenuOpen(false)}
+                  className={`flex min-h-11 items-center border-b border-white/10 text-[15px] font-semibold ${
+                    active === link.id ? 'text-campus-brand-400' : 'text-campus-sand-100'
+                  }`}
+                >
+                  {link.label}
+                </a>
+              ))}
+            </div>
+            <button type="button" onClick={logout} className="cg-btn cg-btn-outline-light mt-4 w-full">
+              <LogOut aria-hidden="true" size={16} /> Déconnexion
+            </button>
+          </nav>
+        )}
+      </header>
+      <main
+        id="contenu"
+        tabIndex={-1}
+        className="mx-auto min-h-[65vh] w-full max-w-7xl flex-1 px-5 py-10 sm:px-8 sm:py-12 lg:px-12"
+      >
+        {authReady ? children : (
+          <div role="status" className="flex items-center justify-center gap-3 py-24 text-sm text-campus-ink-600">
+            <LoaderCircle aria-hidden="true" size={20} className={spinnerClass} /> Chargement de votre espace…
+          </div>
+        )}
+      </main>
+      <footer className="border-t border-white/10 bg-campus-ink-950 text-white">
+        <div className="mx-auto max-w-7xl px-5 py-10 sm:px-8 lg:px-12">
+          <div className="flex flex-col justify-between gap-8 border-b border-white/10 pb-8 md:flex-row md:items-start">
+            <div className="max-w-sm">
+              <div className="inline-flex rounded-2xl bg-white p-2.5">
+                <img
+                  src={logoIsgg}
+                  alt="Logo officiel de l’ISGG — Institut Supérieur de Génie Civil et de Gestion"
+                  className="h-16 w-auto"
+                />
+              </div>
+              <div className="mt-4">
+                <CampusGoBrand />
+              </div>
+              <p className="mt-3 text-[15px] leading-7 text-campus-sand-200">Espace organisateur · ISGG Bénin</p>
+            </div>
+            <nav
+              aria-label="Navigation de pied de page organisateur"
+              className="flex flex-wrap gap-x-8 gap-y-3 text-[15px] font-semibold text-campus-sand-200"
+            >
+              <a className="py-1 transition-colors hover:text-campus-brand-400" href="/organisateur">Tableau de bord</a>
+              <a className="py-1 transition-colors hover:text-campus-brand-400" href="/organisateur/sorties">Mes sorties</a>
+              <a className="py-1 transition-colors hover:text-campus-brand-400" href="/organisateur/tickets">Tickets</a>
+              <a className="py-1 transition-colors hover:text-campus-brand-400" href="/">Accueil public</a>
+            </nav>
+          </div>
+          <div className="flex flex-col gap-2 pt-5 text-[13px] text-campus-sand-300 sm:flex-row sm:justify-between">
+            <p>© {new Date().getFullYear()} CAMPUS GO</p>
+            <p>Institut Supérieur de Génie Civil et de Gestion</p>
+          </div>
+        </div>
+      </footer>
+    </div>
+  )
 }
 
 function StatusBadge({ status }) {
   const colors = {
-    Brouillon: 'bg-slate-100 text-slate-700',
-    Publiee: 'bg-campus-teal-50 text-campus-teal-700',
-    Complete: 'bg-campus-navy-950 text-white',
-    Annulee: 'bg-red-50 text-red-700',
-    Terminee: 'bg-indigo-50 text-indigo-700',
+    Brouillon: 'border-campus-sand-300 bg-campus-sand-100 text-campus-ink-700',
+    Publiee: 'border-emerald-200 bg-emerald-50 text-emerald-800',
+    Complete: 'border-campus-ink-950 bg-campus-ink-950 text-white',
+    Annulee: 'border-red-200 bg-red-50 text-red-800',
+    Terminee: 'border-campus-brand-200 bg-campus-brand-50 text-campus-brand-800',
   }
   const labels = { Brouillon: 'Brouillon', Publiee: 'Publiée', Complete: 'Complète', Annulee: 'Annulée', Terminee: 'Terminée' }
-  return <span className={`inline-flex rounded-full px-3 py-1 text-xs font-semibold ${colors[status] ?? colors.Brouillon}`}>{labels[status] ?? status}</span>
+  return <span className={`inline-flex shrink-0 items-center whitespace-nowrap rounded-full border px-3 py-1 text-[13px] font-semibold ${colors[status] ?? colors.Brouillon}`}>{labels[status] ?? status}</span>
 }
 
 function DashboardMetric({ icon: Icon, label, value, caption, dark = false, accent = false }) {
   return (
-    <article className={'flex min-h-40 flex-col justify-between rounded-2xl border p-5 shadow-[0_8px_24px_rgba(16,38,63,0.04)] sm:p-6 ' + (dark ? 'border-campus-navy-950 bg-campus-navy-950 text-white' : 'border-campus-slate-200 bg-white text-campus-navy-950')}>
+    <article className={`flex min-h-40 flex-col justify-between rounded-[1.25rem] border p-5 sm:p-6 ${dark ? 'border-campus-ink-950 bg-campus-ink-950 text-white shadow-card' : 'cg-card'}`}>
       <div className="flex items-start justify-between gap-3">
-        <p className={'max-w-[15rem] text-sm font-medium leading-5 ' + (dark ? 'text-slate-300' : 'text-slate-600')}>{label}</p>
-        <span className={'grid size-10 shrink-0 place-items-center rounded-xl ' + (dark ? 'bg-campus-navy-900 text-campus-teal-500' : 'bg-campus-teal-50 text-campus-teal-700')}><Icon aria-hidden="true" size={18} /></span>
+        <p className={`max-w-[15rem] text-sm font-medium leading-5 ${dark ? 'text-campus-sand-200' : 'text-campus-ink-600'}`}>{label}</p>
+        <span className={`grid size-10 shrink-0 place-items-center rounded-xl ${dark ? 'bg-white/10 text-campus-brand-400' : 'bg-campus-brand-50 text-campus-brand-700'}`}>
+          <Icon aria-hidden="true" size={18} />
+        </span>
       </div>
       <div className="mt-5 flex flex-wrap items-end justify-between gap-2">
-        <p className={'text-3xl font-semibold tracking-tight sm:text-4xl ' + (accent ? 'text-campus-teal-700' : dark ? 'text-white' : 'text-campus-navy-950')}>{value}</p>
-        {caption && <span className={'rounded-full px-2.5 py-1 text-[11px] font-semibold ' + (dark ? 'bg-campus-navy-900 text-campus-teal-300' : 'bg-campus-teal-50 text-campus-teal-700')}>{caption}</span>}
+        <p className={`font-heading text-3xl font-extrabold tracking-[-0.03em] sm:text-4xl ${accent ? 'text-campus-brand-700' : dark ? 'text-white' : 'text-campus-ink-950'}`}>{value}</p>
+        {caption && <span className={`rounded-full px-2.5 py-1 text-[13px] font-semibold ${dark ? 'bg-white/10 text-campus-brand-300' : 'bg-campus-brand-50 text-campus-brand-800'}`}>{caption}</span>}
       </div>
     </article>
   )
@@ -129,51 +276,53 @@ export function OrganizerDashboardPage() {
 
   return (
     <OrganizerLayout active="dashboard">
-      <section className="flex flex-col justify-between gap-6 border-b border-campus-slate-200 pb-7 sm:flex-row sm:items-end">
+      <section className="flex flex-col justify-between gap-6 border-b border-campus-sand-200 pb-7 lg:flex-row lg:items-end">
         <div className="max-w-2xl">
-          <p className="inline-flex items-center gap-3 text-xs font-bold uppercase tracking-[0.16em] text-campus-teal-700">
-            <span aria-hidden="true" className="h-px w-6 bg-campus-teal-500" />
-            Espace organisateur &middot; ISGG
-          </p>
-          <h1 className="mt-3 text-4xl font-semibold tracking-tight text-campus-navy-950 sm:text-5xl">Tableau de bord</h1>
-          <p className="mt-3 max-w-xl text-sm leading-6 text-slate-600 sm:text-base sm:leading-7">
-            Bienvenue dans votre espace organisateur. G&eacute;rez les sorties acad&eacute;miques que vous organisez.
+          <h1 className="cg-page-title">Tableau de bord</h1>
+          <p className="cg-lead mt-3">
+            Bienvenue dans votre espace organisateur. Gérez les sorties académiques que vous organisez.
           </p>
         </div>
-        <div className="flex flex-col gap-3 min-[420px]:flex-row">
-          <a href="/organisateur/sorties" className={secondaryButton}>Voir toutes les sorties</a>
-          <a href="/organisateur/sorties/nouveau" className={primaryButton}><Plus aria-hidden="true" size={17} /> Cr&eacute;er une sortie</a>
+        <div className="flex shrink-0 flex-wrap gap-3">
+          <a href="/organisateur/sorties" className={`${secondaryButton} whitespace-nowrap`}>Voir toutes les sorties</a>
+          <a href="/organisateur/sorties/nouveau" className={`${primaryButton} whitespace-nowrap`}>
+            <Plus aria-hidden="true" size={17} /> Créer une sortie
+          </a>
         </div>
       </section>
 
       <ErrorBanner message={error} />
 
-      <section aria-label="Indicateurs de votre activit&eacute;" className="mt-7 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <section aria-label="Indicateurs de votre activité" className="mt-7 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <DashboardMetric icon={ClipboardList} label="Total des sorties" value={statistiques?.totalSorties ?? sorties.length} caption={publiees + ' en ligne'} />
-        <DashboardMetric icon={Users} label="R&eacute;servations confirm&eacute;es" value={statistiques?.totalReservationsConfirmees ?? '-'} caption="Valid&eacute;es" accent />
-        <DashboardMetric icon={Clock3} label="En attente de paiement" value={statistiques?.reservationsEnAttentePaiement ?? '-'} caption="&Agrave; suivre" />
-        <DashboardMetric icon={Wallet} label="Montant encaiss&eacute;" value={(statistiques ? Number(statistiques.montantTotalEncaisse).toLocaleString('fr-FR') : '-') + ' FCFA'} dark />
+        <DashboardMetric icon={Users} label="Réservations confirmées" value={statistiques?.totalReservationsConfirmees ?? '-'} caption="Validées" accent />
+        <DashboardMetric icon={Clock3} label="En attente de paiement" value={statistiques?.reservationsEnAttentePaiement ?? '-'} caption="À suivre" />
+        <DashboardMetric icon={Wallet} label="Montant encaissé" value={(statistiques ? Number(statistiques.montantTotalEncaisse).toLocaleString('fr-FR') : '-') + ' FCFA'} dark />
       </section>
 
-      <p className="mt-4 text-sm text-slate-600">
-        &Eacute;tat des sorties : <strong className="font-semibold text-campus-navy-950">{publiees} publi&eacute;e(s)</strong>, {brouillons} brouillon(s), {annulees} annul&eacute;e(s).
+      <p className="mt-4 text-sm text-campus-ink-700">
+        État des sorties : <strong className="font-semibold text-campus-ink-950">{publiees} publiée(s)</strong>, {brouillons} brouillon(s), {annulees} annulée(s).
       </p>
 
-      <section aria-labelledby="active-outings-title" className="mt-9">
+      <section aria-labelledby="active-outings-title" className="mt-10">
         <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
           <div>
-            <h2 id="active-outings-title" className="text-xl font-semibold tracking-tight text-campus-navy-950">Suivi des sorties actives</h2>
-            <p className="mt-1 text-sm text-slate-600">Inscriptions, paiements et places confirm&eacute;es.</p>
+            <h2 id="active-outings-title" className={sectionTitleClass}>Suivi des sorties actives</h2>
+            <p className="mt-1 text-sm text-campus-ink-600">Inscriptions, paiements et places confirmées.</p>
           </div>
-          <span className="text-xs font-semibold text-slate-500">{sortiesActives.length} sortie(s) active(s)</span>
+          <span className="text-[13px] font-semibold text-campus-ink-600">{sortiesActives.length} sortie(s) active(s)</span>
         </div>
 
         {statistiques && sortiesActives.length === 0 && (
-          <div className="rounded-2xl border border-campus-slate-200 bg-white p-7 text-sm text-slate-600">
-            Aucune sortie publi&eacute;e pour le moment. Publiez une sortie pour suivre ses inscriptions ici.
+          <div className="cg-card p-7 text-sm leading-6 text-campus-ink-700">
+            Aucune sortie publiée pour le moment. Publiez une sortie pour suivre ses inscriptions ici.
           </div>
         )}
-        {!statistiques && !error && <p role="status" className="rounded-2xl border border-campus-slate-200 bg-white p-6 text-sm text-slate-600">Chargement des statistiques...</p>}
+        {!statistiques && !error && (
+          <p role="status" className="cg-card flex items-center justify-center gap-3 p-6 text-sm text-campus-ink-600">
+            <LoaderCircle aria-hidden="true" size={19} className={spinnerClass} /> Chargement des statistiques...
+          </p>
+        )}
         {sortiesActives.length > 0 && (
           <div className="grid gap-4 lg:grid-cols-3">
             {sortiesActives.map((sortie) => {
@@ -181,24 +330,33 @@ export function OrganizerDashboardPage() {
                 ? Math.min(100, (sortie.reservationsConfirmees / sortie.nombrePlaces) * 100)
                 : 0
               return (
-                <article key={sortie.sortieId} className="flex flex-col rounded-2xl border border-campus-slate-200 bg-white p-5 shadow-[0_8px_24px_rgba(16,38,63,0.04)] sm:p-6">
+                <article key={sortie.sortieId} className="cg-card flex flex-col p-5 sm:p-6">
                   <div className="flex items-start justify-between gap-3">
-                    <p className="text-xs font-medium text-slate-500">{dateLabel(sortie.dateSortie)}</p>
+                    <p className="text-[13px] font-semibold text-campus-ink-600">{dateLabel(sortie.dateSortie)}</p>
                     <StatusBadge status={sortie.statut} />
                   </div>
-                  <h3 className="mt-4 min-h-12 text-lg font-semibold leading-snug text-campus-navy-950">{sortie.titre}</h3>
-                  <div className="mt-5 flex items-center justify-between gap-3 text-xs">
-                    <span className="text-slate-600">Places confirm&eacute;es</span>
-                    <strong className="text-campus-navy-950">{sortie.reservationsConfirmees} / {sortie.nombrePlaces}</strong>
+                  <h3 className="cg-h3 mt-4 min-h-12 leading-snug">{sortie.titre}</h3>
+                  <div className="mt-5 flex items-center justify-between gap-3 text-[13px]">
+                    <span className="text-campus-ink-600">Places confirmées</span>
+                    <strong className="text-campus-ink-950">{sortie.reservationsConfirmees} / {sortie.nombrePlaces}</strong>
                   </div>
-                  <div className="mt-2 h-2 overflow-hidden rounded-full bg-slate-100">
-                    <div className="h-full rounded-full bg-campus-teal-500" style={{ width: pourcentage + '%' }} />
+                  <div className="mt-2 h-2 overflow-hidden rounded-full bg-campus-sand-100">
+                    <div className="h-full rounded-full bg-campus-brand-500" style={{ width: pourcentage + '%' }} />
                   </div>
-                  <div className="mt-5 grid grid-cols-2 gap-3 border-t border-campus-slate-200 pt-4 text-xs">
-                    <p><span className="text-slate-500">En attente</span><strong className="mt-1 block text-sm text-campus-navy-950">{sortie.reservationsEnAttentePaiement}</strong></p>
-                    <p><span className="text-slate-500">Encaiss&eacute;</span><strong className="mt-1 block text-sm text-campus-navy-950">{Number(sortie.montantEncaisse).toLocaleString('fr-FR')} FCFA</strong></p>
+                  <div className="mt-5 grid grid-cols-2 gap-3 border-t border-campus-sand-200 pt-4 text-[13px]">
+                    <p>
+                      <span className="text-campus-ink-600">En attente</span>
+                      <strong className="mt-1 block text-sm text-campus-ink-950">{sortie.reservationsEnAttentePaiement}</strong>
+                    </p>
+                    <p>
+                      <span className="text-campus-ink-600">Encaissé</span>
+                      <strong className="mt-1 block text-sm text-campus-ink-950">{Number(sortie.montantEncaisse).toLocaleString('fr-FR')} FCFA</strong>
+                    </p>
                   </div>
-                  <a href={'/organisateur/sorties/' + sortie.sortieId + '/participants'} className="mt-5 inline-flex min-h-10 items-center justify-center gap-2 rounded-full border border-campus-slate-200 px-4 text-sm font-semibold text-campus-navy-950 transition hover:border-campus-teal-500 hover:bg-campus-teal-50">
+                  <a
+                    href={'/organisateur/sorties/' + sortie.sortieId + '/participants'}
+                    className={`${secondaryButton} cg-btn-sm mt-5 w-full`}
+                  >
                     Participants <ArrowRight aria-hidden="true" size={15} />
                   </a>
                 </article>
@@ -210,26 +368,39 @@ export function OrganizerDashboardPage() {
 
       <section aria-labelledby="recent-outings-title" className="mt-10">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-          <h2 id="recent-outings-title" className="text-xl font-semibold tracking-tight text-campus-navy-950">Sorties r&eacute;centes</h2>
-          <a href="/organisateur/sorties" className="text-sm font-semibold text-campus-teal-700 hover:text-campus-navy-950">
-            Toutes mes sorties <ArrowRight aria-hidden="true" className="ml-1 inline" size={16} />
+          <h2 id="recent-outings-title" className={sectionTitleClass}>Sorties récentes</h2>
+          <a href="/organisateur/sorties" className="cg-link inline-flex items-center gap-1 text-sm">
+            Toutes mes sorties <ArrowRight aria-hidden="true" size={16} />
           </a>
         </div>
         {recentes.length === 0 && !error ? (
-          <div className="rounded-2xl border border-campus-slate-200 bg-white p-8 text-center">
-            <p className="font-semibold">Vous n&#39;avez pas encore cr&eacute;&eacute; de sortie.</p>
-            <a href="/organisateur/sorties/nouveau" className={primaryButton + ' mt-4'}><Plus size={16} /> Cr&eacute;er une sortie</a>
+          <div className="cg-card p-8 text-center">
+            <p className="font-semibold text-campus-ink-950">Vous n’avez pas encore créé de sortie.</p>
+            <a href="/organisateur/sorties/nouveau" className={`${primaryButton} mt-4`}>
+              <Plus aria-hidden="true" size={16} /> Créer une sortie
+            </a>
           </div>
         ) : (
-          <div className="overflow-hidden rounded-2xl border border-campus-slate-200 bg-white">
-            <div className="hidden grid-cols-[minmax(220px,1.5fr)_1fr_1fr_140px] gap-4 bg-slate-50 px-5 py-3 text-[11px] font-bold uppercase tracking-wide text-slate-500 sm:grid">
-              <span>Sortie acad&eacute;mique</span><span>Date</span><span>Lieu</span><span>Statut</span>
+          <div className="cg-card overflow-hidden">
+            <div className="hidden grid-cols-[minmax(220px,1.5fr)_1fr_1fr_140px] gap-4 bg-campus-sand-50 px-5 py-3 text-[13px] font-bold uppercase tracking-wide text-campus-ink-600 sm:grid">
+              <span>Sortie académique</span><span>Date</span><span>Lieu</span><span>Statut</span>
             </div>
             {recentes.map((sortie) => (
-              <a href={'/organisateur/sorties/' + sortie.id + '/modifier'} key={sortie.id} className="grid gap-2 border-t border-campus-slate-200 px-5 py-4 transition hover:bg-campus-teal-50/40 sm:grid-cols-[minmax(220px,1.5fr)_1fr_1fr_140px] sm:items-center sm:gap-4">
-                <span className="font-semibold">{sortie.titre}<small className="mt-1 block font-normal text-slate-500">{sortie.typeSortie}</small></span>
-                <span className="flex items-center gap-2 text-sm text-slate-600"><CalendarDays aria-hidden="true" size={15} className="shrink-0 text-campus-teal-700" />{dateLabel(sortie.dateSortie)}</span>
-                <span className="flex items-center gap-2 text-sm text-slate-600"><MapPin aria-hidden="true" size={15} className="shrink-0 text-campus-teal-700" />{sortie.lieu}</span>
+              <a
+                href={'/organisateur/sorties/' + sortie.id + '/modifier'}
+                key={sortie.id}
+                className="grid gap-2 border-t border-campus-sand-200 px-5 py-4 transition hover:bg-campus-brand-50/40 sm:grid-cols-[minmax(220px,1.5fr)_1fr_1fr_140px] sm:items-center sm:gap-4"
+              >
+                <span className="font-semibold text-campus-ink-950">
+                  {sortie.titre}
+                  <small className="mt-1 block text-[13px] font-normal text-campus-ink-600">{sortie.typeSortie}</small>
+                </span>
+                <span className="flex items-center gap-2 text-sm text-campus-ink-700">
+                  <CalendarDays aria-hidden="true" size={15} className="shrink-0 text-campus-brand-600" />{dateLabel(sortie.dateSortie)}
+                </span>
+                <span className="flex items-center gap-2 text-sm text-campus-ink-700">
+                  <MapPin aria-hidden="true" size={15} className="shrink-0 text-campus-brand-600" />{sortie.lieu}
+                </span>
                 <span><StatusBadge status={sortie.statut} /></span>
               </a>
             ))}
@@ -295,47 +466,119 @@ export function OrganizerOutingsPage() {
     })
   }
 
-  return <OrganizerLayout active="sorties"><div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end"><div><p className="text-xs font-bold uppercase tracking-[0.18em] text-campus-teal-700">Espace organisateur · ISGG</p><h1 className="mt-2 text-4xl font-semibold tracking-tight">Mes sorties</h1><p className="mt-3 text-slate-600">Consultez et gérez les sorties académiques que vous organisez.</p></div><a href="/organisateur/sorties/nouveau" className={primaryButton}><Plus size={17} /> Créer une sortie</a></div>
-    <ErrorBanner message={error} />
-    <div className="mt-7 grid gap-3 rounded-2xl border border-campus-slate-200 bg-white p-4 md:grid-cols-[minmax(220px,1fr)_220px]"><label className="relative"><span className="sr-only">Rechercher par titre ou lieu</span><Search size={17} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500" /><input value={search} onChange={(event) => setSearch(event.target.value)} className={`${inputClass} mt-0 pl-11`} placeholder="Rechercher par titre ou lieu…" /></label><select value={status} onChange={(event) => setStatus(event.target.value)} className={`${inputClass} mt-0`} aria-label="Filtrer par statut"><option value="Toutes">Statut : Tous</option><option value="Brouillon">Brouillon</option><option value="Publiee">Publiée</option><option value="Complete">Complète</option><option value="Annulee">Annulée</option><option value="Terminee">Terminée</option></select></div>
-    {filtered.length === 0 && !error ? (
-      <div className="mt-6 rounded-2xl border border-campus-slate-200 bg-white p-9 text-center text-sm text-slate-600">
-        {sorties.length ? 'Aucune sortie ne correspond à ces critères.' : 'Aucune sortie pour le moment. Créez votre première sortie.'}
+  return (
+    <OrganizerLayout active="sorties">
+      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+        <div>
+          <h1 className="cg-page-title">Mes sorties</h1>
+          <p className="cg-lead mt-3">Consultez et gérez les sorties académiques que vous organisez.</p>
+        </div>
+        <a href="/organisateur/sorties/nouveau" className={`${primaryButton} w-fit shrink-0 whitespace-nowrap`}>
+          <Plus aria-hidden="true" size={17} /> Créer une sortie
+        </a>
       </div>
-    ) : (
-      <div className="mt-6 grid gap-5 lg:grid-cols-2">
-        {filtered.map((sortie) => <article key={sortie.id} className="overflow-hidden rounded-2xl border border-campus-slate-200 bg-white shadow-[0_8px_24px_rgba(16,38,63,0.04)]">
-          {sortie.imageUrl && <img src={sortie.imageUrl} alt={`Illustration : ${sortie.titre}`} className="h-48 w-full object-cover" />}
-          <div className="flex items-start justify-between gap-4 border-b border-campus-slate-200 bg-linear-to-r from-campus-navy-950 to-campus-navy-900 px-5 py-5 text-white">
-            <div><p className="text-xs font-semibold uppercase tracking-widest text-campus-teal-300">{sortie.typeSortie}</p><h2 className="mt-2 text-xl font-semibold leading-snug">{sortie.titre}</h2></div>
-            <StatusBadge status={sortie.statut} />
-          </div>
-          <div className="p-5">
-            <p className="flex items-center gap-2 text-sm text-slate-600"><CalendarDays size={16} className="text-campus-teal-700" />{dateLabel(sortie.dateSortie)} <span className="mx-1">·</span><MapPin size={16} className="text-campus-teal-700" />{sortie.lieu}</p>
-            <p className="mt-4 line-clamp-2 text-sm leading-6 text-slate-600">{sortie.description}</p>
-            <div className="mt-4 grid grid-cols-2 gap-3 rounded-xl bg-slate-50 p-4 text-sm"><div><span className="text-xs text-slate-500">Places</span><p className="mt-1 font-semibold">{sortie.nombrePlaces}</p></div><div><span className="text-xs text-slate-500">Frais</span><p className="mt-1 font-semibold">{sortie.prix === 0 ? 'Gratuit' : `${Number(sortie.prix).toLocaleString('fr-FR')} FCFA`}</p></div></div>
-            <div className="mt-5 flex flex-wrap items-center gap-2 border-t border-campus-slate-200 pt-4">
-              <a href={`/organisateur/sorties/${sortie.id}/modifier`} className={secondaryButton}><Pencil size={15} /> Modifier</a>
-              <a href={`/organisateur/sorties/${sortie.id}/participants`} className={secondaryButton}><Users size={15} /> Participants</a>
-              {sortie.statut === 'Brouillon' && <button type="button" disabled={busyId === sortie.id} onClick={() => action(sortie.id, 'publier')} className={primaryButton}><Send size={15} /> Publier</button>}
-              {['Brouillon', 'Publiee', 'Complete'].includes(sortie.statut) && <button type="button" disabled={busyId === sortie.id} onClick={() => askConfirmation(sortie, 'annuler')} className={dangerButton}><Ban size={15} /> Annuler</button>}
-              {['Brouillon', 'Annulee'].includes(sortie.statut) && <button type="button" disabled={busyId === sortie.id} onClick={() => askConfirmation(sortie, 'supprimer')} className={`${dangerButton} ml-auto`}><Trash2 size={15} /> Supprimer</button>}
-            </div>
-          </div>
-        </article>)}
+      <ErrorBanner message={error} />
+      <div className="cg-card mt-7 grid gap-3 p-4 md:grid-cols-[minmax(220px,1fr)_220px]">
+        <label className="relative">
+          <span className="sr-only">Rechercher par titre ou lieu</span>
+          <span className="pointer-events-none absolute inset-y-0 left-4 flex items-center text-campus-ink-500">
+            <Search aria-hidden="true" size={17} />
+          </span>
+          <input
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            className={`${inputClass} mt-0 pl-11`}
+            placeholder="Rechercher par titre ou lieu…"
+          />
+        </label>
+        <select
+          value={status}
+          onChange={(event) => setStatus(event.target.value)}
+          className={`${inputClass} mt-0`}
+          aria-label="Filtrer par statut"
+        >
+          <option value="Toutes">Statut : Tous</option>
+          <option value="Brouillon">Brouillon</option>
+          <option value="Publiee">Publiée</option>
+          <option value="Complete">Complète</option>
+          <option value="Annulee">Annulée</option>
+          <option value="Terminee">Terminée</option>
+        </select>
       </div>
-    )}
-    <ConfirmDialog
-      open={Boolean(confirmation)}
-      title={confirmation?.title ?? ''}
-      description={confirmation?.description ?? ''}
-      confirmLabel={confirmation?.confirmLabel ?? 'Confirmer'}
-      danger
-      busy={busyId !== null}
-      onCancel={() => setConfirmation(null)}
-      onConfirm={() => confirmation && action(confirmation.id, confirmation.actionName)}
-    />
-  </OrganizerLayout>
+      {filtered.length === 0 && !error ? (
+        <div className="cg-card mt-6 p-9 text-center text-sm text-campus-ink-700">
+          {sorties.length ? 'Aucune sortie ne correspond à ces critères.' : 'Aucune sortie pour le moment. Créez votre première sortie.'}
+        </div>
+      ) : (
+        <div className="mt-6 grid gap-5 lg:grid-cols-2">
+          {filtered.map((sortie) => (
+            <article key={sortie.id} className="cg-card-elevated overflow-hidden">
+              {sortie.imageUrl && <img src={sortie.imageUrl} alt={`Illustration : ${sortie.titre}`} className="h-48 w-full object-cover" />}
+              <div className="flex items-start justify-between gap-4 border-b border-campus-sand-200 bg-campus-sand-50 px-5 py-5">
+                <div>
+                  <p className="text-[13px] font-semibold uppercase tracking-wide text-campus-brand-700">{sortie.typeSortie}</p>
+                  <h2 className="cg-h3 mt-2 leading-snug">{sortie.titre}</h2>
+                </div>
+                <StatusBadge status={sortie.statut} />
+              </div>
+              <div className="p-5">
+                <p className="flex items-center gap-2 text-sm text-campus-ink-700">
+                  <CalendarDays aria-hidden="true" size={16} className="shrink-0 text-campus-brand-600" />
+                  {dateLabel(sortie.dateSortie)} <span className="mx-1">·</span>
+                  <MapPin aria-hidden="true" size={16} className="shrink-0 text-campus-brand-600" />
+                  {sortie.lieu}
+                </p>
+                <p className="mt-4 line-clamp-2 text-sm leading-6 text-campus-ink-700">{sortie.description}</p>
+                <div className="mt-4 grid grid-cols-2 gap-3 rounded-xl bg-campus-sand-50 p-4 text-sm">
+                  <div>
+                    <span className="text-[13px] text-campus-ink-600">Places</span>
+                    <p className="mt-1 font-semibold text-campus-ink-950">{sortie.nombrePlaces}</p>
+                  </div>
+                  <div>
+                    <span className="text-[13px] text-campus-ink-600">Frais</span>
+                    <p className="mt-1 font-semibold text-campus-ink-950">{sortie.prix === 0 ? 'Gratuit' : `${Number(sortie.prix).toLocaleString('fr-FR')} FCFA`}</p>
+                  </div>
+                </div>
+                <div className="mt-5 flex flex-wrap items-center gap-2 border-t border-campus-sand-200 pt-4">
+                  <a href={`/organisateur/sorties/${sortie.id}/modifier`} className={`${secondaryButton} cg-btn-sm`}>
+                    <Pencil aria-hidden="true" size={15} /> Modifier
+                  </a>
+                  <a href={`/organisateur/sorties/${sortie.id}/participants`} className={`${secondaryButton} cg-btn-sm`}>
+                    <Users aria-hidden="true" size={15} /> Participants
+                  </a>
+                  {sortie.statut === 'Brouillon' && (
+                    <button type="button" disabled={busyId === sortie.id} onClick={() => action(sortie.id, 'publier')} className={`${primaryButton} cg-btn-sm`}>
+                      <Send aria-hidden="true" size={15} /> Publier
+                    </button>
+                  )}
+                  {['Brouillon', 'Publiee', 'Complete'].includes(sortie.statut) && (
+                    <button type="button" disabled={busyId === sortie.id} onClick={() => askConfirmation(sortie, 'annuler')} className={`${dangerButton} cg-btn-sm`}>
+                      <Ban aria-hidden="true" size={15} /> Annuler
+                    </button>
+                  )}
+                  {['Brouillon', 'Annulee'].includes(sortie.statut) && (
+                    <button type="button" disabled={busyId === sortie.id} onClick={() => askConfirmation(sortie, 'supprimer')} className={`${dangerButton} cg-btn-sm ml-auto`}>
+                      <Trash2 aria-hidden="true" size={15} /> Supprimer
+                    </button>
+                  )}
+                </div>
+              </div>
+            </article>
+          ))}
+        </div>
+      )}
+      <ConfirmDialog
+        open={Boolean(confirmation)}
+        title={confirmation?.title ?? ''}
+        description={confirmation?.description ?? ''}
+        confirmLabel={confirmation?.confirmLabel ?? 'Confirmer'}
+        danger
+        busy={busyId !== null}
+        onCancel={() => setConfirmation(null)}
+        onConfirm={() => confirmation && action(confirmation.id, confirmation.actionName)}
+      />
+    </OrganizerLayout>
+  )
 }
 
 export function OrganizerParticipantsPage({ id }) {
@@ -369,18 +612,68 @@ export function OrganizerParticipantsPage({ id }) {
   const participantsFiltres = filiereFiltre
     ? participants.filter((item) => item.filiere === filiereFiltre)
     : participants
-  return <OrganizerLayout active="sorties">
-    <a href="/organisateur/sorties" className="inline-flex items-center gap-2 text-sm font-semibold text-campus-teal-700"><ArrowLeft size={16} /> Mes sorties</a>
-    <div className="mt-4"><p className="text-xs font-bold uppercase tracking-[0.18em] text-campus-teal-700">Espace organisateur · Sorties</p><h1 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">Participants</h1><p className="mt-2 text-slate-600">Consultez les étudiants inscrits à cette sortie et filtrez la liste par filière.</p></div>
-    <ErrorBanner message={error} />
-    {loading ? <p className="py-16 text-center text-sm text-slate-500">Chargement des participants…</p> : <>
-      <div className="mt-7 grid gap-4 rounded-2xl border border-campus-slate-200 bg-white p-4 sm:grid-cols-2 sm:items-end">
-        <label className="block text-sm font-semibold">Sortie<select value={String(sortie?.id ?? '')} onChange={(event) => window.location.assign(`/organisateur/sorties/${event.target.value}/participants`)} className={inputClass}><option value="" disabled>Choisir une sortie</option>{sorties.map((item) => <option key={item.id} value={item.id}>{item.titre}</option>)}</select></label>
-        <label className="block text-sm font-semibold">Filière<select value={filiereFiltre} onChange={(event) => setFiliereFiltre(event.target.value)} className={inputClass}><option value="">Toutes les filières</option>{filieres.map((filiere) => <option key={filiere} value={filiere}>{filiere}</option>)}</select></label>
+  return (
+    <OrganizerLayout active="sorties">
+      <a href="/organisateur/sorties" className="cg-link inline-flex items-center gap-2 text-sm">
+        <ArrowLeft aria-hidden="true" size={16} /> Mes sorties
+      </a>
+      <div className="mt-4">
+        <h1 className="cg-page-title">Participants</h1>
+        <p className="cg-lead mt-3">Consultez les étudiants inscrits à cette sortie et filtrez la liste par filière.</p>
       </div>
-      {participantsFiltres.length === 0 ? <div className="mt-7 rounded-2xl border border-campus-slate-200 bg-white p-8 text-center"><p className="font-semibold">Aucun participant pour cette sélection.</p><p className="mt-2 text-sm text-slate-600">Les participants apparaîtront après confirmation du paiement.</p></div> : <div className="mt-7 overflow-hidden rounded-2xl border border-campus-slate-200 bg-white"><div className="hidden grid-cols-[minmax(180px,1.3fr)_minmax(150px,1fr)_minmax(100px,0.7fr)] gap-4 bg-slate-50 px-5 py-3 text-[11px] font-bold uppercase tracking-wide text-slate-500 md:grid"><span>Étudiant</span><span>Matricule</span><span>Filière et niveau</span></div>{participantsFiltres.map((participant) => <article key={participant.reservationId} className="grid gap-2 border-t border-campus-slate-200 px-5 py-4 md:grid-cols-[minmax(180px,1.3fr)_minmax(150px,1fr)_minmax(100px,0.7fr)] md:items-center md:gap-4"><p className="font-semibold">{participant.prenom} {participant.nom}</p><p className="text-sm text-slate-600">{participant.matricule}</p><p className="text-sm text-slate-600">{participant.filiere} · {participant.niveau}</p></article>)}</div>}
-    </>}
-  </OrganizerLayout>
+      <ErrorBanner message={error} />
+      {loading ? (
+        <div role="status" className="flex items-center justify-center gap-3 py-16 text-sm text-campus-ink-600">
+          <LoaderCircle aria-hidden="true" size={20} className={spinnerClass} /> Chargement des participants…
+        </div>
+      ) : (
+        <>
+          <div className="cg-card mt-7 grid gap-4 p-4 sm:grid-cols-2 sm:items-end">
+            <label className="cg-label">
+              Sortie
+              <select
+                value={String(sortie?.id ?? '')}
+                onChange={(event) => window.location.assign(`/organisateur/sorties/${event.target.value}/participants`)}
+                className={inputClass}
+              >
+                <option value="" disabled>Choisir une sortie</option>
+                {sorties.map((item) => <option key={item.id} value={item.id}>{item.titre}</option>)}
+              </select>
+            </label>
+            <label className="cg-label">
+              Filière
+              <select value={filiereFiltre} onChange={(event) => setFiliereFiltre(event.target.value)} className={inputClass}>
+                <option value="">Toutes les filières</option>
+                {filieres.map((filiere) => <option key={filiere} value={filiere}>{filiere}</option>)}
+              </select>
+            </label>
+          </div>
+          {participantsFiltres.length === 0 ? (
+            <div className="cg-card mt-7 p-8 text-center">
+              <p className="font-semibold text-campus-ink-950">Aucun participant pour cette sélection.</p>
+              <p className="mt-2 text-sm text-campus-ink-700">Les participants apparaîtront après confirmation du paiement.</p>
+            </div>
+          ) : (
+            <div className="cg-card mt-7 overflow-hidden">
+              <div className="hidden grid-cols-[minmax(180px,1.3fr)_minmax(150px,1fr)_minmax(100px,0.7fr)] gap-4 bg-campus-sand-50 px-5 py-3 text-[13px] font-bold uppercase tracking-wide text-campus-ink-600 md:grid">
+                <span>Étudiant</span><span>Matricule</span><span>Filière et niveau</span>
+              </div>
+              {participantsFiltres.map((participant) => (
+                <article
+                  key={participant.reservationId}
+                  className="grid gap-2 border-t border-campus-sand-200 px-5 py-4 md:grid-cols-[minmax(180px,1.3fr)_minmax(150px,1fr)_minmax(100px,0.7fr)] md:items-center md:gap-4"
+                >
+                  <p className="font-semibold text-campus-ink-950">{participant.prenom} {participant.nom}</p>
+                  <p className="text-sm text-campus-ink-700">{participant.matricule}</p>
+                  <p className="text-sm text-campus-ink-700">{participant.filiere} · {participant.niveau}</p>
+                </article>
+              ))}
+            </div>
+          )}
+        </>
+      )}
+    </OrganizerLayout>
+  )
 }
 
 export function OrganizerTicketsPage() {
@@ -426,55 +719,115 @@ export function OrganizerTicketsPage() {
   const urlPdf = `/api/sorties/${sortieId}/tickets/pdf${filiereFiltre ? `?filiere=${encodeURIComponent(filiereFiltre)}` : ''}`
   const prixSortie = `${Number(sortieSelectionnee?.prix ?? 0).toLocaleString('fr-FR')} FCFA`
 
-  return <OrganizerLayout active="tickets">
-    <div>
-      <p className="text-xs font-bold uppercase tracking-[0.18em] text-campus-teal-700">Espace organisateur &middot; Tickets</p>
-      <h1 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">Tickets des sorties</h1>
-      <p className="mt-2 text-slate-600">Consultez les participants avec un ticket et t&eacute;l&eacute;chargez leur liste.</p>
-    </div>
-    <ErrorBanner message={error} />
-
-    <section className="mt-7 rounded-3xl border border-campus-slate-200 bg-white p-5 shadow-sm sm:p-7">
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_220px] lg:items-end">
-        <label className="block text-sm font-semibold text-campus-navy-950">S&eacute;lectionner une sortie
-          <select value={sortieId} onChange={(event) => { setSortieId(event.target.value); setFiliereFiltre(''); setTickets([]); setLoading(Boolean(event.target.value)) }} className={`${inputClass} min-h-14 text-base`}>
-            <option value="">Choisir une sortie &agrave; consulter</option>
-            {sorties.map((item) => <option key={item.id} value={item.id}>{item.titre}</option>)}
-          </select>
-          <span className="mt-2 block text-xs font-normal text-slate-500">Changez cette s&eacute;lection pour consulter une autre sortie.</span>
-        </label>
-        <div className="rounded-2xl bg-campus-navy-950 px-5 py-4 text-white">
-          <p className="text-xs font-semibold uppercase tracking-wider text-campus-teal-300">Prix de la sortie</p>
-          <p className="mt-1 text-2xl font-bold">{prixSortie}</p>
-        </div>
+  return (
+    <OrganizerLayout active="tickets">
+      <div>
+        <h1 className="cg-page-title">Tickets des sorties</h1>
+        <p className="cg-lead mt-3">Consultez les participants avec un ticket et téléchargez leur liste.</p>
       </div>
+      <ErrorBanner message={error} />
 
-      {sortieSelectionnee && <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-campus-slate-200 pt-4 text-sm text-slate-600">
-        <span className="font-semibold text-campus-navy-950">{sortieSelectionnee.titre}</span>
-        <span className="inline-flex items-center gap-2"><CalendarDays size={15} className="text-campus-teal-700" />{dateLabel(sortieSelectionnee.dateSortie)}</span>
-        <span className="inline-flex items-center gap-2"><MapPin size={15} className="text-campus-teal-700" />{sortieSelectionnee.lieu}</span>
-      </div>}
-
-      <div className="mt-5 grid gap-4 border-t border-campus-slate-200 pt-5 sm:grid-cols-[minmax(180px,260px)_1fr] sm:items-end">
-        <label className="block text-sm font-semibold text-campus-navy-950">Filtrer par fili&egrave;re
-          <select value={filiereFiltre} onChange={(event) => setFiliereFiltre(event.target.value)} className={inputClass}>
-            <option value="">Toutes les fili&egrave;res</option>
-            {filieres.map((filiere) => <option key={filiere} value={filiere}>{filiere}</option>)}
-          </select>
-        </label>
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="text-sm text-slate-600"><span className="font-bold text-campus-navy-950">{ticketsFiltres.length}</span> ticket{ticketsFiltres.length === 1 ? '' : 's'} dans cette s&eacute;lection</p>
-          {sortieId && <a href={urlPdf} className={`${primaryButton} min-h-12`}><Download size={17} /> T&eacute;l&eacute;charger la liste PDF</a>}
+      <section className="cg-card-elevated mt-7 p-5 sm:p-7">
+        <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_220px] lg:items-end">
+          <label className="cg-label">
+            Sélectionner une sortie
+            <select
+              value={sortieId}
+              onChange={(event) => { setSortieId(event.target.value); setFiliereFiltre(''); setTickets([]); setLoading(Boolean(event.target.value)) }}
+              className={`${inputClass} min-h-14 text-base`}
+            >
+              <option value="">Choisir une sortie à consulter</option>
+              {sorties.map((item) => <option key={item.id} value={item.id}>{item.titre}</option>)}
+            </select>
+            <span className="cg-hint">Changez cette sélection pour consulter une autre sortie.</span>
+          </label>
+          <div className="rounded-2xl bg-campus-ink-950 px-5 py-4 text-white">
+            <p className="text-[13px] font-semibold uppercase tracking-wide text-campus-brand-300">Prix de la sortie</p>
+            <p className="mt-1 font-heading text-2xl font-extrabold tracking-[-0.025em]">{prixSortie}</p>
+          </div>
         </div>
-      </div>
-    </section>
 
-    {loading ? <p className="py-16 text-center text-sm text-slate-500">Chargement des tickets&hellip;</p> : !sortieId ? <div className="mt-7 rounded-2xl border border-campus-slate-200 bg-white p-8 text-center"><p className="font-semibold">Aucune sortie disponible.</p></div> : ticketsFiltres.length === 0 ? <div className="mt-7 rounded-2xl border border-campus-slate-200 bg-white p-10 text-center"><div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-campus-teal-50 text-campus-teal-700"><Users size={22} /></div><p className="mt-4 font-semibold">Aucun ticket pour cette s&eacute;lection.</p><p className="mt-2 text-sm text-slate-600">Les participants appara&icirc;tront ici apr&egrave;s confirmation de leur paiement.</p></div> : <div className="mt-6 overflow-hidden rounded-2xl border border-campus-slate-200 bg-white shadow-sm">
-      <div className="flex items-center justify-between border-b border-campus-slate-200 bg-slate-50 px-5 py-4"><h2 className="font-semibold text-campus-navy-950">Participants avec ticket</h2><span className="rounded-full bg-campus-teal-50 px-3 py-1 text-xs font-bold text-campus-teal-800">{ticketsFiltres.length} confirm&eacute;{ticketsFiltres.length === 1 ? '' : 's'}</span></div>
-      <div className="hidden grid-cols-[minmax(190px,1.1fr)_minmax(160px,1fr)_minmax(130px,0.8fr)] gap-4 bg-slate-50 px-5 py-3 text-[11px] font-bold uppercase tracking-wide text-slate-500 md:grid"><span>N&deg; ticket</span><span>&Eacute;tudiant &middot; matricule</span><span>Fili&egrave;re &middot; niveau</span></div>
-      {ticketsFiltres.map((ticket) => <article key={ticket.id} className="grid gap-3 border-t border-campus-slate-200 px-5 py-4 md:grid-cols-[minmax(190px,1.1fr)_minmax(160px,1fr)_minmax(130px,0.8fr)] md:items-center"><div><span className="inline-flex rounded-lg border border-campus-teal-200 bg-campus-teal-50 px-3 py-2 font-mono text-sm font-bold tracking-[0.1em] text-campus-teal-900">{formatTicketNumber(ticket.numero)}</span></div><p className="font-semibold text-campus-navy-950">{ticket.prenom} {ticket.nom}<span className="mt-1 block text-xs font-normal text-slate-500">{ticket.matricule}</span></p><p className="text-sm text-slate-600">{ticket.filiere} &middot; {ticket.niveau}</p></article>)}
-    </div>}
-  </OrganizerLayout>
+        {sortieSelectionnee && (
+          <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-campus-sand-200 pt-4 text-sm text-campus-ink-700">
+            <span className="font-semibold text-campus-ink-950">{sortieSelectionnee.titre}</span>
+            <span className="inline-flex items-center gap-2">
+              <CalendarDays aria-hidden="true" size={15} className="text-campus-brand-600" />{dateLabel(sortieSelectionnee.dateSortie)}
+            </span>
+            <span className="inline-flex items-center gap-2">
+              <MapPin aria-hidden="true" size={15} className="text-campus-brand-600" />{sortieSelectionnee.lieu}
+            </span>
+          </div>
+        )}
+
+        <div className="mt-5 grid gap-4 border-t border-campus-sand-200 pt-5 sm:grid-cols-[minmax(180px,260px)_1fr] sm:items-end">
+          <label className="cg-label">
+            Filtrer par filière
+            <select value={filiereFiltre} onChange={(event) => setFiliereFiltre(event.target.value)} className={inputClass}>
+              <option value="">Toutes les filières</option>
+              {filieres.map((filiere) => <option key={filiere} value={filiere}>{filiere}</option>)}
+            </select>
+          </label>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="text-sm text-campus-ink-700">
+              <span className="font-bold text-campus-ink-950">{ticketsFiltres.length}</span> ticket{ticketsFiltres.length === 1 ? '' : 's'} dans cette sélection
+            </p>
+            {sortieId && (
+              <a href={urlPdf} className={`${primaryButton} min-h-12`}>
+                <Download aria-hidden="true" size={17} /> Télécharger la liste PDF
+              </a>
+            )}
+          </div>
+        </div>
+      </section>
+
+      {loading ? (
+        <div role="status" className="flex items-center justify-center gap-3 py-16 text-sm text-campus-ink-600">
+          <LoaderCircle aria-hidden="true" size={20} className={spinnerClass} /> Chargement des tickets…
+        </div>
+      ) : !sortieId ? (
+        <div className="cg-card mt-7 p-8 text-center">
+          <p className="font-semibold text-campus-ink-950">Aucune sortie disponible.</p>
+        </div>
+      ) : ticketsFiltres.length === 0 ? (
+        <div className="cg-card mt-7 p-10 text-center">
+          <div className="mx-auto flex size-12 items-center justify-center rounded-2xl bg-campus-brand-50 text-campus-brand-700">
+            <Users aria-hidden="true" size={22} />
+          </div>
+          <p className="mt-4 font-semibold text-campus-ink-950">Aucun ticket pour cette sélection.</p>
+          <p className="mt-2 text-sm text-campus-ink-700">Les participants apparaîtront ici après confirmation de leur paiement.</p>
+        </div>
+      ) : (
+        <div className="cg-card mt-6 overflow-hidden">
+          <div className="flex items-center justify-between border-b border-campus-sand-200 bg-campus-sand-50 px-5 py-4">
+            <h2 className="font-heading text-lg font-extrabold tracking-[-0.025em] text-campus-ink-950">Participants avec ticket</h2>
+            <span className="rounded-full bg-campus-brand-50 px-3 py-1 text-[13px] font-bold text-campus-brand-800">
+              {ticketsFiltres.length} confirmé{ticketsFiltres.length === 1 ? '' : 's'}
+            </span>
+          </div>
+          <div className="hidden grid-cols-[minmax(190px,1.1fr)_minmax(160px,1fr)_minmax(130px,0.8fr)] gap-4 bg-campus-sand-50 px-5 py-3 text-[13px] font-bold uppercase tracking-wide text-campus-ink-600 md:grid">
+            <span>N° ticket</span><span>Étudiant · matricule</span><span>Filière · niveau</span>
+          </div>
+          {ticketsFiltres.map((ticket) => (
+            <article
+              key={ticket.id}
+              className="grid gap-3 border-t border-campus-sand-200 px-5 py-4 md:grid-cols-[minmax(190px,1.1fr)_minmax(160px,1fr)_minmax(130px,0.8fr)] md:items-center"
+            >
+              <div>
+                <span className="inline-flex rounded-lg border border-campus-brand-200 bg-campus-brand-50 px-3 py-2 font-mono text-sm font-bold tracking-[0.1em] text-campus-brand-900">
+                  {formatTicketNumber(ticket.numero)}
+                </span>
+              </div>
+              <p className="font-semibold text-campus-ink-950">
+                {ticket.prenom} {ticket.nom}
+                <span className="mt-1 block text-[13px] font-normal text-campus-ink-600">{ticket.matricule}</span>
+              </p>
+              <p className="text-sm text-campus-ink-700">{ticket.filiere} · {ticket.niveau}</p>
+            </article>
+          ))}
+        </div>
+      )}
+    </OrganizerLayout>
+  )
 }
 
 const emptyForm = {
@@ -608,26 +961,171 @@ export function OrganizerOutingFormPage({ id }) {
     } finally { setBusy(false) }
   }
 
-  return <OrganizerLayout active="sorties">{loading ? <p className="py-20 text-center text-sm text-slate-500">Chargement de la sortie…</p> : <><a href="/organisateur/sorties" className="inline-flex items-center gap-2 text-sm font-semibold text-campus-teal-700"><ArrowLeft size={16} /> Mes sorties</a><div className="mx-auto mt-4 max-w-4xl"><p className="text-xs font-bold uppercase tracking-[0.18em] text-campus-teal-700">Espace organisateur · ISGG</p><h1 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">{editing ? 'Modifier une sortie' : 'Créer une sortie'}</h1><p className="mt-2 text-sm text-slate-600">Renseignez les informations utiles aux étudiants.</p><ErrorBanner message={error} />
-    <form onSubmit={submit} className="mt-6 rounded-2xl border border-campus-slate-200 bg-white p-5 shadow-sm sm:p-8"><FormErrorSummary errors={fieldErrors} /><FormSection title="Informations générales"><div className="grid gap-5 sm:grid-cols-2"><Field label="Titre de la sortie"><input required maxLength="150" name="titre" value={form.titre} onChange={change} className={inputClass} placeholder="Ex. Visite du Port autonome de Cotonou" /></Field><Field label="Type de sortie"><select required name="typeSortie" value={form.typeSortie} onChange={change} className={inputClass}><option value="">Choisir un type</option><option>Visite académique</option><option>Voyage d’étude</option><option>Conférence</option><option>Excursion</option><option>Autre</option></select></Field><Field label="Lieu de la sortie" className="sm:col-span-2"><input required maxLength="200" name="lieu" value={form.lieu} onChange={change} className={inputClass} placeholder="Ex. Port autonome de Cotonou, Bénin" /></Field><Field label="Description détaillée" className="sm:col-span-2"><textarea required name="description" value={form.description} onChange={change} rows="5" className={`${inputClass} py-3`} placeholder="Objectifs pédagogiques, programme et consignes utiles aux étudiants…" /></Field></div></FormSection>
-      <FormSection title="Image de la sortie"><div className="grid gap-5 sm:grid-cols-[minmax(0,1fr)_minmax(220px,0.8fr)] sm:items-start"><Field label="Ajouter une image (JPG, PNG ou WebP, 5 Mo maximum)"><input type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => { const file = event.target.files?.[0] ?? null; chooseImage(file); if (file) setImageRemoved(false) }} className={`${inputClass} bg-white file:mr-4 file:rounded-full file:border-0 file:bg-campus-teal-50 file:px-4 file:py-2 file:text-xs file:font-semibold file:text-campus-teal-700`} /><span className="mt-2 block text-xs text-slate-500">L’image apparaîtra sur la fiche publique de la sortie.</span></Field>{(imagePreview || (!imageRemoved && imageUrl)) && <div className="relative overflow-hidden rounded-2xl border border-campus-slate-200"><img src={imagePreview || imageUrl} alt="Aperçu de l’image de la sortie" className="h-48 w-full object-cover" /><button type="button" onClick={() => { chooseImage(null); setImageRemoved(true); setImageUrl(null) }} className="absolute right-3 top-3 rounded-full bg-white px-3 py-2 text-xs font-semibold text-red-700 shadow">Retirer l’image</button></div>}</div></FormSection>
-      <FormSection title="Date et organisation"><div className="grid gap-5 sm:grid-cols-2"><Field label="Date de départ"><input required type="date" name="dateSortie" value={form.dateSortie} onChange={change} className={inputClass} /></Field><Field label="Heure de départ"><input required type="time" name="heureDebut" value={form.heureDebut} onChange={change} className={inputClass} /></Field><Field label="Date de retour"><input type="date" name="dateRetour" value={form.dateRetour} onChange={change} className={inputClass} /></Field><Field label="Heure de retour"><input type="time" name="heureFin" value={form.heureFin} onChange={change} className={inputClass} /></Field><Field label="Date limite de réservation"><input required type="date" name="dateLimiteReservation" value={form.dateLimiteReservation} onChange={change} className={inputClass} /></Field></div></FormSection>
-      <FormSection title="Participants"><div className="grid gap-5 sm:grid-cols-2"><Field label="Nombre total de places"><input required type="number" min="1" max="100000" name="nombrePlaces" value={form.nombrePlaces} onChange={change} className={inputClass} placeholder="Ex. 40" /></Field><Field label="Public concerné"><input required maxLength="150" name="publicConcerne" value={form.publicConcerne} onChange={change} className={inputClass} placeholder="Ex. GI, GC et GE · niveaux 1 à 3" /></Field></div></FormSection>
-      <FormSection title="Tarif et paiement"><div className="space-y-4">
-        <label className="flex cursor-pointer items-start gap-3 rounded-2xl border border-campus-slate-200 bg-slate-50 p-4 transition hover:border-campus-teal-500 hover:bg-campus-teal-50/40">
-          <input type="checkbox" checked={Number(form.prix) === 0} onChange={(event) => setForm((current) => ({ ...current, prix: event.target.checked ? '0' : current.prix === '0' ? '1000' : current.prix }))} className="mt-1 size-5 accent-campus-teal-600" />
-          <span><strong className="block text-sm">Sortie gratuite</strong><span className="mt-1 block text-sm font-normal text-slate-600">Les étudiants pourront réserver sans paiement.</span></span>
-        </label>
-        {Number(form.prix) === 0 ? <input type="hidden" name="prix" value="0" /> : <Field label="Frais de participation (FCFA)"><input required type="number" min="1" max="10000000" step="1" name="prix" value={form.prix} onChange={change} className={inputClass} /><span className="mt-2 block text-xs text-slate-500">Saisissez le montant demandé à chaque participant.</span></Field>}
-      </div></FormSection>
-      <div className="mt-8 flex flex-col-reverse gap-3 border-t border-campus-slate-200 pt-5 sm:flex-row sm:items-center sm:justify-between"><a href="/organisateur/sorties" className="px-2 py-2 text-center text-sm font-semibold text-slate-600">Annuler</a><div className="flex flex-col gap-3 sm:flex-row"><button disabled={busy} type="submit" value="draft" className={secondaryButton}>{busy ? 'Enregistrement…' : 'Enregistrer en brouillon'}</button>{(!editing || sortie?.statut === 'Brouillon') && <button disabled={busy} type="submit" value="publish" className={primaryButton}>{busy ? 'Publication…' : 'Publier la sortie'} <ArrowRight size={16} /></button>}</div></div>
-    </form></div></>}</OrganizerLayout>
+  return (
+    <OrganizerLayout active="sorties">
+      {loading ? (
+        <div role="status" className="flex items-center justify-center gap-3 py-20 text-sm text-campus-ink-600">
+          <LoaderCircle aria-hidden="true" size={20} className={spinnerClass} /> Chargement de la sortie…
+        </div>
+      ) : (
+        <>
+          <a href="/organisateur/sorties" className="cg-link inline-flex items-center gap-2 text-sm">
+            <ArrowLeft aria-hidden="true" size={16} /> Mes sorties
+          </a>
+          <div className="mx-auto mt-4 max-w-4xl">
+            <h1 className="cg-page-title">{editing ? 'Modifier une sortie' : 'Créer une sortie'}</h1>
+            <p className="cg-lead mt-3">Renseignez les informations utiles aux étudiants.</p>
+            <ErrorBanner message={error} />
+            <form onSubmit={submit} className="cg-card-elevated mt-6 p-5 sm:p-8">
+              <FormErrorSummary errors={fieldErrors} />
+              <FormSection title="Informations générales">
+                <div className="grid gap-5 sm:grid-cols-2">
+                  <Field label="Titre de la sortie">
+                    <input required maxLength="150" name="titre" value={form.titre} onChange={change} className={inputClass} placeholder="Ex. Visite du Port autonome de Cotonou" />
+                  </Field>
+                  <Field label="Type de sortie">
+                    <select required name="typeSortie" value={form.typeSortie} onChange={change} className={inputClass}>
+                      <option value="">Choisir un type</option>
+                      <option>Visite académique</option>
+                      <option>Voyage d’étude</option>
+                      <option>Conférence</option>
+                      <option>Excursion</option>
+                      <option>Autre</option>
+                    </select>
+                  </Field>
+                  <Field label="Lieu de la sortie" className="sm:col-span-2">
+                    <input required maxLength="200" name="lieu" value={form.lieu} onChange={change} className={inputClass} placeholder="Ex. Port autonome de Cotonou, Bénin" />
+                  </Field>
+                  <Field label="Description détaillée" className="sm:col-span-2">
+                    <textarea required name="description" value={form.description} onChange={change} rows="5" className={`${inputClass} py-3`} placeholder="Objectifs pédagogiques, programme et consignes utiles aux étudiants…" />
+                  </Field>
+                </div>
+              </FormSection>
+              <FormSection title="Image de la sortie">
+                <div className="grid gap-5 sm:grid-cols-[minmax(0,1fr)_minmax(220px,0.8fr)] sm:items-start">
+                  <Field label="Ajouter une image (JPG, PNG ou WebP, 5 Mo maximum)">
+                    <input
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      onChange={(event) => { const file = event.target.files?.[0] ?? null; chooseImage(file); if (file) setImageRemoved(false) }}
+                      className={inputClass}
+                    />
+                    <span className="cg-hint">L’image apparaîtra sur la fiche publique de la sortie.</span>
+                  </Field>
+                  {(imagePreview || (!imageRemoved && imageUrl)) && (
+                    <div className="relative overflow-hidden rounded-2xl border border-campus-sand-200 bg-campus-sand-50">
+                      <img src={imagePreview || imageUrl} alt="Aperçu de l’image de la sortie" className="h-48 w-full object-cover" />
+                      <button
+                        type="button"
+                        onClick={() => { chooseImage(null); setImageRemoved(true); setImageUrl(null) }}
+                        className="cg-btn cg-btn-danger cg-btn-sm absolute right-3 top-3 bg-white shadow-sm"
+                      >
+                        Retirer l’image
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </FormSection>
+              <FormSection title="Date et organisation">
+                <div className="grid gap-5 sm:grid-cols-2">
+                  <Field label="Date de départ">
+                    <input required type="date" name="dateSortie" value={form.dateSortie} onChange={change} className={inputClass} />
+                  </Field>
+                  <Field label="Heure de départ">
+                    <input required type="time" name="heureDebut" value={form.heureDebut} onChange={change} className={inputClass} />
+                  </Field>
+                  <Field label="Date de retour">
+                    <input type="date" name="dateRetour" value={form.dateRetour} onChange={change} className={inputClass} />
+                  </Field>
+                  <Field label="Heure de retour">
+                    <input type="time" name="heureFin" value={form.heureFin} onChange={change} className={inputClass} />
+                  </Field>
+                  <Field label="Date limite de réservation">
+                    <input required type="date" name="dateLimiteReservation" value={form.dateLimiteReservation} onChange={change} className={inputClass} />
+                  </Field>
+                </div>
+              </FormSection>
+              <FormSection title="Participants">
+                <div className="grid gap-5 sm:grid-cols-2">
+                  <Field label="Nombre total de places">
+                    <input required type="number" min="1" max="100000" name="nombrePlaces" value={form.nombrePlaces} onChange={change} className={inputClass} placeholder="Ex. 40" />
+                  </Field>
+                  <Field label="Public concerné">
+                    <input required maxLength="150" name="publicConcerne" value={form.publicConcerne} onChange={change} className={inputClass} placeholder="Ex. GI, GC et GE · niveaux 1 à 3" />
+                  </Field>
+                </div>
+              </FormSection>
+              <FormSection title="Tarif et paiement">
+                <div className="space-y-4">
+                  <label className="flex cursor-pointer items-start gap-3 rounded-2xl border border-campus-sand-200 bg-campus-sand-50 p-4 transition hover:border-campus-brand-400 hover:bg-campus-brand-50/40">
+                    <input
+                      type="checkbox"
+                      checked={Number(form.prix) === 0}
+                      onChange={(event) => setForm((current) => ({ ...current, prix: event.target.checked ? '0' : current.prix === '0' ? '1000' : current.prix }))}
+                      className="mt-1 size-5 accent-campus-brand-600"
+                    />
+                    <span>
+                      <strong className="block text-sm font-semibold text-campus-ink-950">Sortie gratuite</strong>
+                      <span className="mt-1 block text-sm font-normal text-campus-ink-700">Les étudiants pourront réserver sans paiement.</span>
+                    </span>
+                  </label>
+                  {Number(form.prix) === 0 ? (
+                    <input type="hidden" name="prix" value="0" />
+                  ) : (
+                    <Field label="Frais de participation (FCFA)">
+                      <input required type="number" min="1" max="10000000" step="1" name="prix" value={form.prix} onChange={change} className={inputClass} />
+                      <span className="cg-hint">Saisissez le montant demandé à chaque participant.</span>
+                    </Field>
+                  )}
+                </div>
+              </FormSection>
+              <div className="mt-8 flex flex-col-reverse gap-3 border-t border-campus-sand-200 pt-5 sm:flex-row sm:items-center sm:justify-between">
+                <a href="/organisateur/sorties" className="cg-btn cg-btn-ghost">Annuler</a>
+                <div className="flex flex-col gap-3 sm:flex-row">
+                  <button disabled={busy} type="submit" value="draft" className={secondaryButton}>
+                    {busy ? (
+                      <>
+                        <LoaderCircle aria-hidden="true" size={17} className={spinnerClass} /> Enregistrement…
+                      </>
+                    ) : 'Enregistrer en brouillon'}
+                  </button>
+                  {(!editing || sortie?.statut === 'Brouillon') && (
+                    <button disabled={busy} type="submit" value="publish" className={primaryButton}>
+                      {busy ? (
+                        <>
+                          <LoaderCircle aria-hidden="true" size={17} className={spinnerClass} /> Publication…
+                        </>
+                      ) : (
+                        <>
+                          Publier la sortie <ArrowRight aria-hidden="true" size={16} />
+                        </>
+                      )}
+                    </button>
+                  )}
+                </div>
+              </div>
+            </form>
+          </div>
+        </>
+      )}
+    </OrganizerLayout>
+  )
 }
 
 function FormSection({ title, children }) {
-  return <section className="border-b border-campus-slate-200 py-6 first:pt-0 last:border-0"><h2 className="mb-5 text-lg font-semibold">{title}</h2>{children}</section>
+  return (
+    <section className="border-b border-campus-sand-200 py-6 first:pt-0 last:border-0">
+      <h2 className={`${sectionTitleClass} mb-5`}>{title}</h2>
+      {children}
+    </section>
+  )
 }
 
 function Field({ label, className = '', children }) {
-  return <label className={`block text-sm font-semibold text-campus-navy-950 ${className}`}>{label}{children}</label>
+  return (
+    <label className={`block ${className}`}>
+      <span className="cg-label">{label}</span>
+      {children}
+    </label>
+  )
 }

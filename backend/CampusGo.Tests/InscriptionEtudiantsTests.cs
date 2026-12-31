@@ -35,7 +35,7 @@ public sealed class InscriptionEtudiantsTests : IDisposable
         ["prenom"] = "Jean",
         ["matricule"] = "ETU-2026-001",
         ["email"] = "jean.dupont@example.com",
-        ["filiere"] = "Informatique",
+        ["filiere"] = "Génie Informatique",
         ["niveau"] = "L3",
         ["motDePasse"] = MotDePasse
     };
@@ -63,7 +63,7 @@ public sealed class InscriptionEtudiantsTests : IDisposable
         Assert.Equal("Jean", racine.GetProperty("prenom").GetString());
         Assert.Equal("ETU-2026-001", racine.GetProperty("matricule").GetString());
         Assert.Equal("jean.dupont@example.com", racine.GetProperty("email").GetString());
-        Assert.Equal("Informatique", racine.GetProperty("filiere").GetString());
+        Assert.Equal("Génie Informatique", racine.GetProperty("filiere").GetString());
         Assert.Equal("L3", racine.GetProperty("niveau").GetString());
         Assert.Equal("Etudiant", racine.GetProperty("role").GetString());
         Assert.False(racine.TryGetProperty("motDePasseHash", out _));
@@ -85,7 +85,7 @@ public sealed class InscriptionEtudiantsTests : IDisposable
         Assert.DoesNotContain(MotDePasse, utilisateur.MotDePasseHash);
         Assert.Equal(RoleUtilisateur.Etudiant, utilisateur.Role);
         Assert.Equal("ETU-2026-001", utilisateur.Matricule);
-        Assert.Equal("Informatique", utilisateur.Filiere);
+        Assert.Equal("Génie Informatique", utilisateur.Filiere);
         Assert.Equal("L3", utilisateur.Niveau);
 
         var verification = new PasswordHasher<Utilisateur>()

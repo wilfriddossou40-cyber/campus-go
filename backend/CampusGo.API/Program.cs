@@ -10,10 +10,6 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.FileProviders;
 
 var builder = WebApplication.CreateBuilder(args);
-var webRootPath = string.IsNullOrWhiteSpace(builder.Environment.WebRootPath)
-    ? Path.Combine(builder.Environment.ContentRootPath, "wwwroot")
-    : builder.Environment.WebRootPath;
-Directory.CreateDirectory(Path.Combine(webRootPath, "uploads", "sorties"));
 
 // Add services to the container.
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
@@ -21,6 +17,7 @@ builder.Services.AddOpenApi();
 builder.Services.AddControllers().AddJsonOptions(options =>
     options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.Services.AddScoped<IPasswordHasher<Utilisateur>, PasswordHasher<Utilisateur>>();
+builder.Services.AddSingleton<IStockageImagesSorties, StockageImagesSorties>();
 builder.Services.AddAuthentificationCampusGo();
 builder.Services.Configure<FedaPayOptions>(builder.Configuration.GetSection("FedaPay"));
 builder.Services.AddHttpClient<FedaPayService>();
@@ -33,6 +30,9 @@ builder.Services.AddDbContext<CampusGoDbContext>(options =>
     options.UseNpgsql(connectionString));
 
 var app = builder.Build();
+
+var stockageImages = app.Services.GetRequiredService<IStockageImagesSorties>();
+stockageImages.PreparerDossier();
 
 if (args.Contains("--creer-organisateur", StringComparer.OrdinalIgnoreCase))
 {
@@ -65,9 +65,11 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+app.UseStaticFiles();
 app.UseStaticFiles(new StaticFileOptions
 {
-    FileProvider = new PhysicalFileProvider(webRootPath)
+    FileProvider = new PhysicalFileProvider(stockageImages.DossierRacine),
+    RequestPath = StockageImagesSorties.PrefixePublic.TrimEnd('/')
 });
 app.UseAuthentication();
 app.UseAuthorization();

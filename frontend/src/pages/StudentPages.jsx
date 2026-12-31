@@ -1,5 +1,22 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { ArrowLeft, ArrowRight, CalendarDays, Clock3, CreditCard, Download, Eye, EyeOff, MapPin, Search, TicketCheck, Users } from 'lucide-react'
+import {
+  ArrowLeft,
+  ArrowRight,
+  CalendarDays,
+  CheckCircle2,
+  CircleAlert,
+  Clock3,
+  CreditCard,
+  Download,
+  Eye,
+  EyeOff,
+  LoaderCircle,
+  MapPin,
+  Search,
+  TicketCheck,
+  Users,
+  X,
+} from 'lucide-react'
 import { format, parseISO } from 'date-fns'
 import { fr } from 'date-fns/locale'
 import StudentNavbar from '@/components/navigation/StudentNavbar.jsx'
@@ -20,10 +37,12 @@ import {
   notifyWarning,
 } from '@/lib/feedback.js'
 import authImage from '../../../maquette/public/acceuilp.png'
+import logoIsgg from '@/assets/logo-isgg.png'
 
-const fieldClass = 'mt-2 min-h-12 w-full rounded-xl border border-campus-slate-200 bg-slate-50 px-4 text-sm text-campus-navy-950 outline-none transition focus:border-campus-teal-500 focus:ring-4 focus:ring-campus-teal-500/15'
-const buttonClass = 'inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-campus-teal-500 px-6 text-sm font-semibold text-campus-navy-950 transition hover:-translate-y-0.5 hover:bg-campus-teal-300 disabled:cursor-wait disabled:opacity-60'
-const secondaryButton = 'inline-flex min-h-12 items-center justify-center gap-2 rounded-full border border-campus-slate-200 bg-white px-6 text-sm font-semibold text-campus-navy-950 transition hover:border-campus-teal-500 hover:bg-campus-teal-50'
+const fieldClass = 'cg-field'
+const buttonClass = 'cg-btn cg-btn-primary'
+const secondaryButton = 'cg-btn cg-btn-secondary'
+const spinnerClass = 'animate-spin motion-reduce:animate-none'
 
 function formatDate(value) {
   return format(parseISO(value), 'd MMMM yyyy', { locale: fr })
@@ -31,24 +50,60 @@ function formatDate(value) {
 
 function AuthFrame({ children, title, subtitle, titleClass = '' }) {
   return (
-    <div className="min-h-screen bg-slate-50 lg:grid lg:grid-cols-2">
-      <aside className="relative hidden min-h-screen overflow-hidden bg-campus-navy-950 text-white lg:flex lg:flex-col lg:justify-between lg:p-12">
-        <img src={authImage} alt="Étudiants de l’ISGG réunis avant une sortie académique" className="absolute inset-0 size-full object-cover opacity-35" />
-        <div className="absolute inset-0 bg-linear-to-t from-campus-navy-950 via-campus-navy-950/55 to-campus-navy-950/45" />
-        <div className="relative"><CampusGoBrand /></div>
+    <div className="relative min-h-screen bg-campus-sand-50 lg:grid lg:grid-cols-2">
+      <a href="#contenu" className="cg-skip-link">Aller au contenu principal</a>
+      <aside className="relative hidden min-h-screen overflow-hidden bg-campus-ink-950 text-white lg:flex lg:flex-col lg:justify-between lg:p-12">
+        <img
+          src={authImage}
+          alt="Étudiants de l’ISGG réunis avant une sortie académique"
+          className="absolute inset-0 size-full object-cover opacity-35"
+        />
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 bg-linear-to-t from-campus-ink-950 via-campus-ink-950/60 to-campus-ink-950/45"
+        />
+        <div className="relative flex flex-wrap items-center gap-4">
+          <span className="inline-flex shrink-0 rounded-2xl bg-white p-2.5 shadow-sm">
+            <img
+              src={logoIsgg}
+              alt="Logo officiel de l’ISGG — Institut Supérieur de Génie Civil et de Gestion"
+              className="h-14 w-auto"
+            />
+          </span>
+          <CampusGoBrand />
+        </div>
         <div className="relative max-w-xl pb-4">
-          <p className="text-4xl font-semibold leading-tight tracking-tight">Votre prochaine expérience <span className="text-campus-teal-500">commence ici.</span></p>
-          <p className="mt-5 max-w-lg leading-7 text-slate-200">Retrouvez les sorties académiques, vos réservations et les expériences du campus.</p>
-          <p className="mt-8 border-t border-white/20 pt-5 text-xs font-semibold uppercase tracking-widest text-campus-teal-300">ISGG · Institut Supérieur de Génie Civil et de Gestion</p>
+          <p className="font-heading text-4xl font-extrabold leading-[1.06] tracking-[-0.03em]">
+            Votre prochaine expérience <span className="text-campus-brand-500">commence ici.</span>
+          </p>
+          <p className="mt-5 max-w-lg leading-7 text-campus-sand-200">
+            Retrouvez les sorties académiques, vos réservations et les expériences du campus.
+          </p>
+          <p className="mt-8 border-t border-white/20 pt-5 text-[13px] font-semibold uppercase tracking-widest text-campus-brand-300">
+            ISGG · Institut Supérieur de Génie Civil et de Gestion
+          </p>
         </div>
       </aside>
-      <main className="flex min-h-screen flex-col px-5 py-6 sm:px-10 lg:px-14">
-        <a href="/" className="ml-auto inline-flex min-h-11 items-center gap-2 rounded-full border border-campus-slate-200 bg-white px-4 text-sm font-semibold text-campus-navy-950 shadow-sm"><ArrowLeft size={16} /> Retour à l’accueil</a>
+      <main id="contenu" tabIndex={-1} className="flex min-h-screen flex-col px-5 py-6 sm:px-10 lg:px-14">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-center gap-4 lg:hidden">
+            <span className="inline-flex shrink-0 rounded-2xl bg-white p-2 shadow-sm ring-1 ring-campus-sand-200">
+              <img
+                src={logoIsgg}
+                alt="Logo officiel de l’ISGG — Institut Supérieur de Génie Civil et de Gestion"
+                className="h-12 w-auto"
+              />
+            </span>
+            <CampusGoBrand tone="light" />
+          </div>
+          <a href="/" className="cg-btn cg-btn-secondary cg-btn-sm w-fit sm:ml-auto">
+            <ArrowLeft aria-hidden="true" size={16} /> Retour à l’accueil
+          </a>
+        </div>
         <div className="mx-auto my-auto w-full max-w-xl py-10">
-          <div className="mb-7 lg:hidden"><CampusGoBrand /></div>
-          <section className="rounded-3xl border border-campus-slate-200 bg-white p-6 shadow-[0_18px_50px_rgba(16,38,63,0.07)] sm:p-9">
-            <h1 className={`text-3xl font-semibold tracking-tight text-campus-navy-950 ${titleClass}`}>{title}</h1>
-            {subtitle && <p className="mt-2 text-sm leading-6 text-slate-600">{subtitle}</p>}
+          <section className="cg-card-elevated p-6 sm:p-9">
+            <h1 className={`cg-page-title ${titleClass}`}>{title}</h1>
+            {subtitle && <p className="mt-2 text-sm leading-6 text-campus-ink-700">{subtitle}</p>}
             {children}
           </section>
         </div>
@@ -57,9 +112,13 @@ function AuthFrame({ children, title, subtitle, titleClass = '' }) {
   )
 }
 
-function ErrorMessage({ children }) {
+function ErrorMessage({ children, className = '' }) {
   if (!children) return null
-  return <p role="alert" className="mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">{children}</p>
+  return (
+    <p role="alert" className={`mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm leading-6 text-red-800 ${className}`}>
+      {children}
+    </p>
+  )
 }
 
 export function LoginPage() {
@@ -94,12 +153,41 @@ export function LoginPage() {
     <AuthFrame title="Connexion" subtitle="Connectez-vous pour retrouver vos sorties et réservations." titleClass="text-center">
       <form onSubmit={submit} onChange={() => { setFieldErrors({}); setError('') }} className="mx-auto mt-7 w-full max-w-md space-y-5">
         <FormErrorSummary errors={fieldErrors} />
-        <label className="block text-sm font-semibold">Adresse e-mail ou matricule<input required name="identifiant" autoComplete="username" className={fieldClass} placeholder="exemple@gmail.com" /></label>
-        <label className="block text-sm font-semibold">Mot de passe<span className="relative block"><input required name="motDePasse" type={showPassword ? 'text' : 'password'} autoComplete="current-password" className={fieldClass + ' pr-12'} placeholder="Entrez votre mot de passe" /><button type="button" onClick={() => setShowPassword((visible) => !visible)} aria-label={showPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'} aria-pressed={showPassword} className="absolute inset-y-2 right-2 grid size-9 place-items-center rounded-lg text-slate-500 transition hover:bg-campus-teal-50 hover:text-campus-teal-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-campus-teal-700">{showPassword ? <EyeOff size={18} /> : <Eye size={18} />}</button></span></label>
+        <div>
+          <label htmlFor="login-identifiant" className="cg-label">Adresse e-mail ou matricule</label>
+          <input id="login-identifiant" required name="identifiant" autoComplete="username" className={fieldClass} placeholder="exemple@gmail.com" />
+        </div>
+        <div>
+          <label htmlFor="login-mot-de-passe" className="cg-label">Mot de passe</label>
+          <span className="relative mt-2 block">
+            <input id="login-mot-de-passe" required name="motDePasse" type={showPassword ? 'text' : 'password'} autoComplete="current-password" className={fieldClass + ' mt-0 pr-12'} placeholder="Entrez votre mot de passe" />
+            <button
+              type="button"
+              onClick={() => setShowPassword((visible) => !visible)}
+              aria-label={showPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
+              aria-pressed={showPassword}
+              className="absolute inset-y-1 right-1.5 grid w-10 place-items-center rounded-lg text-campus-ink-600 transition hover:bg-campus-brand-50 hover:text-campus-brand-700"
+            >
+              {showPassword ? <EyeOff aria-hidden="true" size={18} /> : <Eye aria-hidden="true" size={18} />}
+            </button>
+          </span>
+        </div>
         <ErrorMessage>{error}</ErrorMessage>
-        <button disabled={busy} className={`${buttonClass} w-full`}>{busy ? 'Connexion…' : 'Se connecter'} <ArrowRight size={17} /></button>
+        <button type="submit" disabled={busy} className={`${buttonClass} w-full`}>
+          {busy ? (
+            <>
+              <LoaderCircle aria-hidden="true" size={17} className={spinnerClass} /> Connexion
+            </>
+          ) : (
+            <>
+              Se connecter <ArrowRight aria-hidden="true" size={17} />
+            </>
+          )}
+        </button>
       </form>
-      <p className="mt-6 border-t border-campus-slate-200 pt-5 text-center text-sm text-slate-600">Pas encore de compte ? <a href="/inscription" className="font-semibold text-campus-teal-700 underline underline-offset-4">Créer un compte étudiant</a></p>
+      <p className="mt-6 border-t border-campus-sand-200 pt-5 text-center text-sm text-campus-ink-700">
+        Pas encore de compte ? <a href="/inscription" className="cg-link">Créer un compte étudiant</a>
+      </p>
     </AuthFrame>
   )
 }
@@ -156,27 +244,100 @@ export function SignupPage() {
     }
   }
   return (
-    <AuthFrame title={"Cr\u00e9er un compte \u00e9tudiant"} titleClass="text-center">
+    <AuthFrame title="Créer un compte étudiant" titleClass="text-center">
       <form onSubmit={submit} onChange={() => { setFieldErrors({}); setError('') }} className="mx-auto mt-7 grid w-full max-w-md gap-x-4 gap-y-4 sm:grid-cols-2">
         <div className="sm:col-span-2"><FormErrorSummary errors={fieldErrors} /></div>
-        <label className="text-sm font-semibold">Nom<input required maxLength="100" name="nom" className={fieldClass} /></label>
-        <label className="text-sm font-semibold">Prénom<input required maxLength="100" name="prenom" className={fieldClass} /></label>
-        <label className="text-sm font-semibold sm:col-span-2">Matricule<input required maxLength="50" name="matricule" className={fieldClass} placeholder="Ex. ISGG-2026-0418" /></label>
-        <label className="text-sm font-semibold sm:col-span-2">Adresse e-mail<input required type="email" maxLength="150" name="email" className={fieldClass} placeholder="exemple@gmail.com" /></label>
-        <label className="text-sm font-semibold">Fili&#232;re<select required name="filiere" defaultValue="" className={fieldClass}><option value="" disabled>{catalogueCharge ? 'Choisir' : 'Chargement…'}</option>{catalogue.filieres.map((filiere) => <option key={filiere} value={filiere}>{filiere}</option>)}</select></label>
-        <label className="text-sm font-semibold">Niveau<select required name="niveau" defaultValue="" className={fieldClass}><option value="" disabled>{catalogueCharge ? 'Choisir' : 'Chargement…'}</option>{catalogue.niveaux.map((niveau) => <option key={niveau} value={niveau}>{niveau}</option>)}</select></label>
-        <label className="text-sm font-semibold sm:col-span-2">Mot de passe<span className="relative block"><input required minLength="8" maxLength="128" type={showPassword ? 'text' : 'password'} name="motDePasse" autoComplete="new-password" className={fieldClass + ' pr-12'} /><button type="button" onClick={() => setShowPassword((visible) => !visible)} aria-label={showPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'} aria-pressed={showPassword} className="absolute inset-y-2 right-2 grid size-9 place-items-center rounded-lg text-slate-500 transition hover:bg-campus-teal-50 hover:text-campus-teal-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-campus-teal-700">{showPassword ? <EyeOff size={18} /> : <Eye size={18} />}</button></span></label>
-        <label className="text-sm font-semibold sm:col-span-2">Confirmer le mot de passe<span className="relative block"><input required minLength="8" maxLength="128" type={showConfirmation ? 'text' : 'password'} name="confirmation" autoComplete="new-password" className={fieldClass + ' pr-12'} /><button type="button" onClick={() => setShowConfirmation((visible) => !visible)} aria-label={showConfirmation ? 'Masquer la confirmation du mot de passe' : 'Afficher la confirmation du mot de passe'} aria-pressed={showConfirmation} className="absolute inset-y-2 right-2 grid size-9 place-items-center rounded-lg text-slate-500 transition hover:bg-campus-teal-50 hover:text-campus-teal-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-campus-teal-700">{showConfirmation ? <EyeOff size={18} /> : <Eye size={18} />}</button></span></label>
-        <ErrorMessage>{error}</ErrorMessage>
-        <button disabled={busy || !catalogueCharge || catalogue.filieres.length === 0 || catalogue.niveaux.length === 0} className={`${buttonClass} w-full sm:col-span-2`}>{busy ? 'Création…' : 'Créer mon compte'} <ArrowRight size={17} /></button>
+        <div>
+          <label htmlFor="signup-nom" className="cg-label">Nom</label>
+          <input id="signup-nom" required maxLength="100" name="nom" className={fieldClass} />
+        </div>
+        <div>
+          <label htmlFor="signup-prenom" className="cg-label">Prénom</label>
+          <input id="signup-prenom" required maxLength="100" name="prenom" className={fieldClass} />
+        </div>
+        <div className="sm:col-span-2">
+          <label htmlFor="signup-matricule" className="cg-label">Matricule</label>
+          <input id="signup-matricule" required maxLength="50" name="matricule" className={fieldClass} placeholder="Ex. ISGG-2026-0418" />
+        </div>
+        <div className="sm:col-span-2">
+          <label htmlFor="signup-email" className="cg-label">Adresse e-mail</label>
+          <input id="signup-email" required type="email" maxLength="150" name="email" className={fieldClass} placeholder="exemple@gmail.com" />
+        </div>
+        <div>
+          <label htmlFor="signup-filiere" className="cg-label">Filière</label>
+          <select id="signup-filiere" required name="filiere" defaultValue="" className={fieldClass}>
+            <option value="" disabled>{catalogueCharge ? 'Choisir' : 'Chargement'}</option>
+            {catalogue.filieres.map((filiere) => <option key={filiere} value={filiere}>{filiere}</option>)}
+          </select>
+        </div>
+        <div>
+          <label htmlFor="signup-niveau" className="cg-label">Niveau</label>
+          <select id="signup-niveau" required name="niveau" defaultValue="" className={fieldClass}>
+            <option value="" disabled>{catalogueCharge ? 'Choisir' : 'Chargement'}</option>
+            {catalogue.niveaux.map((niveau) => <option key={niveau} value={niveau}>{niveau}</option>)}
+          </select>
+        </div>
+        <div className="sm:col-span-2">
+          <label htmlFor="signup-mot-de-passe" className="cg-label">Mot de passe</label>
+          <span className="relative mt-2 block">
+            <input id="signup-mot-de-passe" required minLength="8" maxLength="128" type={showPassword ? 'text' : 'password'} name="motDePasse" autoComplete="new-password" className={fieldClass + ' mt-0 pr-12'} />
+            <button
+              type="button"
+              onClick={() => setShowPassword((visible) => !visible)}
+              aria-label={showPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
+              aria-pressed={showPassword}
+              className="absolute inset-y-1 right-1.5 grid w-10 place-items-center rounded-lg text-campus-ink-600 transition hover:bg-campus-brand-50 hover:text-campus-brand-700"
+            >
+              {showPassword ? <EyeOff aria-hidden="true" size={18} /> : <Eye aria-hidden="true" size={18} />}
+            </button>
+          </span>
+        </div>
+        <div className="sm:col-span-2">
+          <label htmlFor="signup-confirmation" className="cg-label">Confirmer le mot de passe</label>
+          <span className="relative mt-2 block">
+            <input id="signup-confirmation" required minLength="8" maxLength="128" type={showConfirmation ? 'text' : 'password'} name="confirmation" autoComplete="new-password" className={fieldClass + ' mt-0 pr-12'} />
+            <button
+              type="button"
+              onClick={() => setShowConfirmation((visible) => !visible)}
+              aria-label={showConfirmation ? 'Masquer la confirmation du mot de passe' : 'Afficher la confirmation du mot de passe'}
+              aria-pressed={showConfirmation}
+              className="absolute inset-y-1 right-1.5 grid w-10 place-items-center rounded-lg text-campus-ink-600 transition hover:bg-campus-brand-50 hover:text-campus-brand-700"
+            >
+              {showConfirmation ? <EyeOff aria-hidden="true" size={18} /> : <Eye aria-hidden="true" size={18} />}
+            </button>
+          </span>
+        </div>
+        <ErrorMessage className="sm:col-span-2">{error}</ErrorMessage>
+        <button type="submit" disabled={busy || !catalogueCharge || catalogue.filieres.length === 0 || catalogue.niveaux.length === 0} className={`${buttonClass} w-full sm:col-span-2`}>
+          {busy ? (
+            <>
+              <LoaderCircle aria-hidden="true" size={17} className={spinnerClass} /> Création
+            </>
+          ) : (
+            <>
+              Créer mon compte <ArrowRight aria-hidden="true" size={17} />
+            </>
+          )}
+        </button>
       </form>
-      <p className="mt-6 border-t border-campus-slate-200 pt-5 text-center text-sm text-slate-600">Vous avez déjà un compte ? <a href="/connexion" className="font-semibold text-campus-teal-700 underline underline-offset-4">Se connecter</a></p>
+      <p className="mt-6 border-t border-campus-sand-200 pt-5 text-center text-sm text-campus-ink-700">
+        Vous avez déjà un compte ? <a href="/connexion" className="cg-link">Se connecter</a>
+      </p>
     </AuthFrame>
   )
 }
 
 function StudentLayout({ children }) {
-  return <div className="min-h-screen bg-slate-50"><StudentNavbar /><main className="mx-auto min-h-[65vh] w-full max-w-7xl px-5 py-12 sm:px-8 lg:px-12">{children}</main><StudentFooter /></div>
+  return (
+    <div className="flex min-h-screen flex-col bg-campus-sand-50 text-campus-ink-950">
+      <a href="#contenu" className="cg-skip-link">Aller au contenu principal</a>
+      <StudentNavbar />
+      <main id="contenu" tabIndex={-1} className="mx-auto min-h-[65vh] w-full max-w-7xl flex-1 px-5 py-12 sm:px-8 lg:px-12">
+        {children}
+      </main>
+      <StudentFooter />
+    </div>
+  )
 }
 
 export function OutingsPage() {
@@ -223,67 +384,96 @@ export function OutingsPage() {
   const filtresActifs = Boolean(recherche || type || tarif !== 'tous')
   const resultatLabel = sortiesFiltrees.length + ' sortie' + (sortiesFiltrees.length === 1 ? '' : 's') + ' trouvée' + (sortiesFiltrees.length === 1 ? '' : 's')
 
-  return <StudentLayout>
-    <p className="text-xs font-bold uppercase tracking-[0.18em] text-campus-teal-700">Agenda académique</p>
-    <h1 className="mt-2 text-4xl font-semibold tracking-tight">Découvrir les sorties</h1>
-    <p className="mt-3 max-w-2xl text-slate-600">Recherchez une sortie par nom, lieu ou description, puis affinez les résultats selon vos critères.</p>
+  return (
+    <StudentLayout>
+      <h1 className="cg-page-title">Découvrir les sorties</h1>
+      <p className="cg-lead mt-3">Recherchez une sortie par nom, lieu ou description, puis affinez les résultats selon vos critères.</p>
 
-    {error && <ErrorMessage>{error}</ErrorMessage>}
+      {error && <ErrorMessage>{error}</ErrorMessage>}
 
-    <section aria-label="Recherche et filtres des sorties" className="mt-8 rounded-2xl border border-campus-slate-200 bg-white p-5 shadow-sm sm:p-6">
-      <div className="grid gap-4 md:grid-cols-2">
-        <label className="text-sm font-semibold md:col-span-2">
-          Rechercher
-          <span className="relative block">
-            <Search size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500" />
-            <input type="search" value={recherche} onChange={(event) => setRecherche(event.target.value)} className={fieldClass + ' pl-11'} placeholder="Titre, lieu, description, public concerné…" />
-          </span>
-        </label>
-        <label className="text-sm font-semibold">
-          Type de sortie
-          <select value={type} onChange={(event) => setType(event.target.value)} className={fieldClass}>
-            <option value="">Tous les types</option>
-            {typesDisponibles.map((typeSortie) => <option key={typeSortie} value={typeSortie}>{typeSortie}</option>)}
-          </select>
-        </label>
-        <label className="text-sm font-semibold">
-          Tarif
-          <select value={tarif} onChange={(event) => setTarif(event.target.value)} className={fieldClass}>
-            <option value="tous">Tous les tarifs</option>
-            <option value="payant">Payantes</option>
-            <option value="gratuit">Gratuites</option>
-          </select>
-        </label>
-        <div className="flex items-end md:col-span-2">
-          <button type="button" onClick={reinitialiserFiltres} disabled={!filtresActifs} className={secondaryButton + ' w-full disabled:cursor-not-allowed disabled:opacity-50'}>
-            Réinitialiser les filtres
-          </button>
+      <section aria-label="Recherche et filtres des sorties" className="cg-card-elevated mt-8 p-5 sm:p-6">
+        <div className="grid gap-4 md:grid-cols-2">
+          <div className="md:col-span-2">
+            <label htmlFor="filtre-recherche" className="cg-label">Rechercher</label>
+            <span className="relative mt-2 block">
+              <span className="pointer-events-none absolute inset-y-0 left-3.5 flex items-center text-campus-ink-500">
+                <Search aria-hidden="true" size={18} />
+              </span>
+              <input id="filtre-recherche" type="search" value={recherche} onChange={(event) => setRecherche(event.target.value)} className={fieldClass + ' mt-0 pl-11'} placeholder="Titre, lieu, description, public concerné" />
+            </span>
+          </div>
+          <div>
+            <label htmlFor="filtre-type" className="cg-label">Type de sortie</label>
+            <select id="filtre-type" value={type} onChange={(event) => setType(event.target.value)} className={fieldClass}>
+              <option value="">Tous les types</option>
+              {typesDisponibles.map((typeSortie) => <option key={typeSortie} value={typeSortie}>{typeSortie}</option>)}
+            </select>
+          </div>
+          <div>
+            <label htmlFor="filtre-tarif" className="cg-label">Tarif</label>
+            <select id="filtre-tarif" value={tarif} onChange={(event) => setTarif(event.target.value)} className={fieldClass}>
+              <option value="tous">Tous les tarifs</option>
+              <option value="payant">Payantes</option>
+              <option value="gratuit">Gratuites</option>
+            </select>
+          </div>
+          <div className="flex items-end md:col-span-2">
+            <button type="button" onClick={reinitialiserFiltres} disabled={!filtresActifs} className={secondaryButton + ' w-full'}>
+              Réinitialiser les filtres
+            </button>
+          </div>
         </div>
+      </section>
+
+      <div className="mt-7 flex flex-wrap items-center justify-between gap-3">
+        <h2 className="cg-h3 flex items-center gap-2">
+          {loading ? (
+            <>
+              <LoaderCircle aria-hidden="true" size={20} className={spinnerClass} /> Recherche des sorties
+            </>
+          ) : resultatLabel}
+        </h2>
+        {filtresActifs && (
+          <button type="button" onClick={reinitialiserFiltres} className="cg-link text-sm">
+            Effacer les critères
+          </button>
+        )}
       </div>
-    </section>
 
-    <div className="mt-7 flex flex-wrap items-center justify-between gap-3">
-      <h2 className="text-lg font-semibold">{loading ? 'Recherche des sorties…' : resultatLabel}</h2>
-      {filtresActifs && <button type="button" onClick={reinitialiserFiltres} className="text-sm font-semibold text-campus-teal-700 underline underline-offset-4">Effacer les critères</button>}
-    </div>
+      {!loading && !error && sortiesFiltrees.length === 0 && (
+        <div className="cg-card mt-5 p-8 text-center">
+          <p className="cg-h3">{sorties.length === 0 ? 'Aucune sortie publiée pour le moment.' : 'Aucune sortie ne correspond à ces critères.'}</p>
+          {sorties.length > 0 && <button type="button" onClick={reinitialiserFiltres} className={secondaryButton + ' mt-5'}>Afficher toutes les sorties</button>}
+        </div>
+      )}
 
-    {!loading && !error && sortiesFiltrees.length === 0 && <div className="mt-5 rounded-2xl border border-campus-slate-200 bg-white p-8 text-center">
-      <p className="text-lg font-semibold">{sorties.length === 0 ? 'Aucune sortie publiée pour le moment.' : 'Aucune sortie ne correspond à ces critères.'}</p>
-      {sorties.length > 0 && <button type="button" onClick={reinitialiserFiltres} className={secondaryButton + ' mt-5'}>Afficher toutes les sorties</button>}
-    </div>}
-
-    <div className="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{sortiesFiltrees.map((sortie) => <article key={sortie.id} className="flex flex-col overflow-hidden rounded-2xl border border-campus-slate-200 bg-white shadow-sm">
-      {sortie.imageUrl && <img src={sortie.imageUrl} alt={'Illustration : ' + sortie.titre} className="h-48 w-full object-cover" />}
-      <div className="flex flex-1 flex-col p-6">
-        <div className="flex items-center justify-between gap-3"><span className="rounded-full bg-campus-teal-50 px-3 py-1 text-xs font-semibold text-campus-teal-700">{sortie.typeSortie}</span><span className="text-xs font-medium text-slate-500">{sortie.placesDisponibles} place(s)</span></div>
-        <h2 className="mt-5 text-xl font-semibold leading-snug">{sortie.titre}</h2>
-        <p className="mt-2 line-clamp-3 text-sm leading-6 text-slate-600">{sortie.description}</p>
-        <div className="mt-5 space-y-2 text-sm text-slate-600"><p className="flex items-center gap-2"><CalendarDays size={16} className="text-campus-teal-700" />{formatDate(sortie.dateSortie)}</p><p className="flex items-center gap-2"><MapPin size={16} className="text-campus-teal-700" />{sortie.lieu}</p></div>
-        <div className="mt-auto flex items-center justify-between gap-3 pt-5"><span className="text-sm font-semibold">{Number(sortie.prix).toLocaleString('fr-FR')} FCFA</span><a href={'/sorties/' + sortie.id} className={buttonClass + ' min-h-10 px-4'}>Voir le détail <ArrowRight size={16} /></a></div>
+      <div className="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        {sortiesFiltrees.map((sortie) => (
+          <article key={sortie.id} className="cg-card flex flex-col overflow-hidden">
+            {sortie.imageUrl && <img src={sortie.imageUrl} alt={'Illustration : ' + sortie.titre} className="h-48 w-full object-cover" />}
+            <div className="flex flex-1 flex-col p-6">
+              <div className="flex items-center justify-between gap-3">
+                <span className="rounded-full bg-campus-brand-50 px-3 py-1 text-[13px] font-semibold text-campus-brand-800">{sortie.typeSortie}</span>
+                <span className="text-[13px] font-medium text-campus-ink-600">{sortie.placesDisponibles} place(s)</span>
+              </div>
+              <h2 className="cg-h3 mt-5">{sortie.titre}</h2>
+              <p className="mt-2 line-clamp-3 text-sm leading-6 text-campus-ink-700">{sortie.description}</p>
+              <div className="mt-5 space-y-2 text-sm text-campus-ink-700">
+                <p className="flex items-center gap-2"><CalendarDays aria-hidden="true" size={16} className="text-campus-brand-600" />{formatDate(sortie.dateSortie)}</p>
+                <p className="flex items-center gap-2"><MapPin aria-hidden="true" size={16} className="text-campus-brand-600" />{sortie.lieu}</p>
+              </div>
+              <div className="mt-auto flex items-center justify-between gap-3 border-t border-campus-sand-200 pt-4">
+                <span className="text-sm font-semibold text-campus-ink-950">{Number(sortie.prix).toLocaleString('fr-FR')} FCFA</span>
+                <a href={'/sorties/' + sortie.id} className={`${buttonClass} cg-btn-sm`}>Voir le détail <ArrowRight aria-hidden="true" size={16} /></a>
+              </div>
+            </div>
+          </article>
+        ))}
       </div>
-    </article>)}</div>
-  </StudentLayout>
+    </StudentLayout>
+  )
 }
+
 export function OutingDetailPage({ id }) {
   const [sortie, setSortie] = useState(null)
   const [error, setError] = useState('')
@@ -311,11 +501,102 @@ export function OutingDetailPage({ id }) {
       else notifyError(cause)
     } finally { setBusy(false) }
   }
-  return <StudentLayout><a href="/sorties" className="inline-flex items-center gap-2 text-sm font-semibold text-campus-teal-700"><ArrowLeft size={16} /> Toutes les sorties</a>{error && <ErrorMessage>{error}</ErrorMessage>}{pendingReservationId && error && <button type="button" disabled={busy} onClick={async () => { setBusy(true); setError(''); try { const checkout = await api.post(`/paiements/reservations/${pendingReservationId}/checkout`); window.location.assign(checkout.checkoutUrl) } catch (cause) { setError(cause.message) } finally { setBusy(false) } }} className={`${buttonClass} mt-3`}>Réessayer le paiement <ArrowRight size={16} /></button>}{sortie && <>{sortie.imageUrl && <img src={sortie.imageUrl} alt={`Illustration : ${sortie.titre}`} className="mt-5 h-64 w-full rounded-3xl object-cover sm:h-96" />}<div className="mt-5 rounded-3xl bg-campus-navy-950 px-6 py-12 text-white sm:px-10"><span className="rounded-full border border-white/40 px-3 py-1 text-xs font-semibold">{sortie.typeSortie}</span><h1 className="mt-5 max-w-4xl text-3xl font-semibold tracking-tight sm:text-5xl">{sortie.titre}</h1><p className="mt-4 flex items-center gap-2 text-slate-200"><MapPin size={17} />{sortie.lieu}</p></div><div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px]"><section className="rounded-2xl border border-campus-slate-200 bg-white p-6 sm:p-8"><h2 className="text-xl font-semibold">Présentation de la sortie</h2><p className="mt-4 whitespace-pre-line leading-7 text-slate-600">{sortie.description}</p><h2 className="mt-8 text-xl font-semibold">Informations principales</h2><div className="mt-5 grid gap-5 sm:grid-cols-2"><Fact icon={<CalendarDays size={18} />} label="Date de départ" value={formatDate(sortie.dateSortie)} /><Fact icon={<Clock3 size={18} />} label="Heure de départ" value={sortie.heureDebut} /><Fact icon={<MapPin size={18} />} label="Lieu" value={sortie.lieu} /><Fact icon={<Users size={18} />} label="Public concerné" value={sortie.publicConcerne} /><Fact icon={<CalendarDays size={18} />} label="Date limite de réservation" value={formatDate(sortie.dateLimiteReservation)} /><Fact label="Frais" value={sortie.prix === 0 ? 'Gratuit' : Number(sortie.prix).toLocaleString('fr-FR') + ' FCFA'} /></div></section><aside className="h-fit rounded-2xl border border-campus-slate-200 bg-white p-6 shadow-sm"><p className="text-xs font-bold uppercase tracking-widest text-campus-teal-700">Places disponibles</p><p className="mt-2 text-2xl font-semibold">{sortie.placesDisponibles} sur {sortie.nombrePlaces}</p><div className="mt-4 h-2 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-campus-teal-500" style={{ width: `${Math.max(0, Math.min(100, (sortie.reservationsConfirmees / sortie.nombrePlaces) * 100))}%` }} /></div><p className="mt-5 text-sm text-slate-600">Réservation jusqu’au {formatDate(sortie.dateLimiteReservation)}.</p>{sortie.prix > 0 && <p className="mt-4 rounded-xl bg-amber-50 px-4 py-3 text-sm leading-5 text-amber-900">Sandbox FedaPay utilise Momo Test. Pour simuler un paiement réussi, utilisez 64000001 ou 66000001 si un numéro est demandé. La réservation est confirmée uniquement après validation du paiement.</p>}<button disabled={busy || sortie.placesDisponibles < 1} onClick={reserve} className={`${buttonClass} mt-6 w-full`}>{busy ? 'Ouverture du paiement…' : sortie.prix > 0 ? 'Réserver et payer' : 'Réserver ma place'} <ArrowRight size={17} /></button></aside></div></>}</StudentLayout>
+  return (
+    <StudentLayout>
+      <a href="/sorties" className="cg-link inline-flex items-center gap-2 text-sm"><ArrowLeft aria-hidden="true" size={16} /> Toutes les sorties</a>
+      {error && <ErrorMessage>{error}</ErrorMessage>}
+      {pendingReservationId && error && (
+        <button
+          type="button"
+          disabled={busy}
+          onClick={async () => {
+            setBusy(true)
+            setError('')
+            try {
+              const checkout = await api.post(`/paiements/reservations/${pendingReservationId}/checkout`)
+              window.location.assign(checkout.checkoutUrl)
+            } catch (cause) {
+              setError(cause.message)
+            } finally {
+              setBusy(false)
+            }
+          }}
+          className={`${buttonClass} mt-3`}
+        >
+          {busy ? (
+            <>
+              <LoaderCircle aria-hidden="true" size={17} className={spinnerClass} /> Réessayer le paiement
+            </>
+          ) : (
+            <>
+              Réessayer le paiement <ArrowRight aria-hidden="true" size={16} />
+            </>
+          )}
+        </button>
+      )}
+      {sortie && (
+        <>
+          {sortie.imageUrl && <img src={sortie.imageUrl} alt={`Illustration : ${sortie.titre}`} className="mt-5 h-64 w-full rounded-3xl object-cover sm:h-96" />}
+          <div className="mt-5 rounded-3xl bg-campus-ink-950 px-6 py-12 text-white sm:px-10">
+            <span className="rounded-full border border-white/30 bg-white/5 px-3 py-1 text-[13px] font-semibold text-campus-sand-100">{sortie.typeSortie}</span>
+            <h1 className="cg-page-title mt-5 max-w-4xl text-white">{sortie.titre}</h1>
+            <p className="mt-4 flex items-center gap-2 text-campus-sand-200"><MapPin aria-hidden="true" size={17} />{sortie.lieu}</p>
+          </div>
+          <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
+            <section className="cg-card p-6 sm:p-8">
+              <h2 className="cg-h2">Présentation de la sortie</h2>
+              <p className="cg-body mt-4 whitespace-pre-line">{sortie.description}</p>
+              <h2 className="cg-h2 mt-8">Informations principales</h2>
+              <div className="mt-5 grid gap-5 sm:grid-cols-2">
+                <Fact icon={<CalendarDays aria-hidden="true" size={18} />} label="Date de départ" value={formatDate(sortie.dateSortie)} />
+                <Fact icon={<Clock3 aria-hidden="true" size={18} />} label="Heure de départ" value={sortie.heureDebut?.slice(0, 5) ?? '—'} />
+                <Fact icon={<MapPin aria-hidden="true" size={18} />} label="Lieu" value={sortie.lieu} />
+                <Fact icon={<Users aria-hidden="true" size={18} />} label="Public concerné" value={sortie.publicConcerne} />
+                <Fact icon={<CalendarDays aria-hidden="true" size={18} />} label="Date limite de réservation" value={formatDate(sortie.dateLimiteReservation)} />
+                <Fact icon={<CreditCard aria-hidden="true" size={18} />} label="Frais" value={sortie.prix === 0 ? 'Gratuit' : Number(sortie.prix).toLocaleString('fr-FR') + ' FCFA'} />
+              </div>
+            </section>
+            <aside className="cg-card-elevated h-fit p-6">
+              <p className="text-[13px] font-bold uppercase tracking-widest text-campus-brand-700">Places disponibles</p>
+              <p className="mt-2 text-2xl font-bold text-campus-ink-950">{sortie.placesDisponibles} sur {sortie.nombrePlaces}</p>
+              <div className="mt-4 h-2 overflow-hidden rounded-full bg-campus-sand-100">
+                <div className="h-full rounded-full bg-campus-brand-500" style={{ width: `${Math.max(0, Math.min(100, (sortie.reservationsConfirmees / sortie.nombrePlaces) * 100))}%` }} />
+              </div>
+              <p className="mt-5 text-sm leading-6 text-campus-ink-700">Réservation jusqu’au {formatDate(sortie.dateLimiteReservation)}.</p>
+              {sortie.prix > 0 && (
+                <p className="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-[13px] leading-6 text-amber-900">
+                  Sandbox FedaPay utilise Momo Test. Pour simuler un paiement réussi, utilisez 64000001 ou 66000001 si un numéro est demandé. La réservation est confirmée uniquement après validation du paiement.
+                </p>
+              )}
+              <button disabled={busy || sortie.placesDisponibles < 1} onClick={reserve} className={`${buttonClass} mt-6 w-full`}>
+                {busy ? (
+                  <>
+                    <LoaderCircle aria-hidden="true" size={17} className={spinnerClass} /> Ouverture du paiement
+                  </>
+                ) : (
+                  <>
+                    {sortie.prix > 0 ? 'Réserver et payer' : 'Réserver ma place'} <ArrowRight aria-hidden="true" size={17} />
+                  </>
+                )}
+              </button>
+            </aside>
+          </div>
+        </>
+      )}
+    </StudentLayout>
+  )
 }
 
 function Fact({ icon, label, value }) {
-  return <div className="flex gap-3"><span className="grid size-10 shrink-0 place-items-center rounded-xl bg-campus-teal-50 text-campus-teal-700">{icon}</span><div><p className="text-[11px] font-bold uppercase tracking-wide text-slate-500">{label}</p><p className="mt-1 font-semibold">{value}</p></div></div>
+  return (
+    <div className="flex gap-3">
+      <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-campus-brand-50 text-campus-brand-700">{icon}</span>
+      <div>
+        <p className="text-[13px] font-bold uppercase tracking-wide text-campus-ink-600">{label}</p>
+        <p className="mt-1 font-semibold text-campus-ink-950">{value}</p>
+      </div>
+    </div>
+  )
 }
 
 export function ReservationsPage() {
@@ -363,43 +644,71 @@ export function ReservationsPage() {
       setPaymentBusyId(null)
     }
   }
-  return <StudentLayout><p className="text-xs font-bold uppercase tracking-[0.18em] text-campus-teal-700">Espace étudiant · ISGG</p><h1 className="mt-2 text-4xl font-semibold tracking-tight">Mes réservations</h1><p className="mt-3 text-slate-600">Retrouvez vos prochaines expériences académiques et gérez vos inscriptions.</p>{notice && <p role="status" className="mt-6 rounded-xl bg-campus-teal-50 p-4 text-sm font-medium text-campus-teal-700">{notice}</p>}{error && <ErrorMessage>{error}</ErrorMessage>}{reservations.length === 0 && !error && <div className="mt-8 rounded-2xl border border-campus-slate-200 bg-white p-8 text-center"><p className="text-lg font-semibold">Aucune réservation pour le moment</p><p className="mt-2 text-sm text-slate-600">Parcourez les sorties du campus pour trouver votre prochaine expérience.</p><a href="/sorties" className={`${buttonClass} mt-5`}>Découvrir les sorties <ArrowRight size={16} /></a></div>}<div className="mt-8 space-y-4">
-      {reservations.map((reservation) => (
-        <article key={reservation.id} className="rounded-2xl border border-campus-slate-200 bg-white p-4 shadow-sm sm:p-6">
-          <div className="flex items-start gap-4 sm:gap-6">
-            <div className="min-w-0 flex-1">
-              <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-                <StatusBadge status={reservation.statut} />
-                <span className="text-[11px] font-semibold tracking-wide text-slate-500 sm:text-xs">CODE : {reservation.codeReservation}</span>
+  return (
+    <StudentLayout>
+      <h1 className="cg-page-title">Mes réservations</h1>
+      <p className="cg-lead mt-3">Retrouvez vos prochaines expériences académiques et gérez vos inscriptions.</p>
+      {notice && <p role="status" className="mt-6 rounded-xl bg-campus-brand-50 p-4 text-sm font-medium text-campus-brand-800">{notice}</p>}
+      {error && <ErrorMessage>{error}</ErrorMessage>}
+      {reservations.length === 0 && !error && (
+        <div className="cg-card-elevated mt-8 p-8 text-center">
+          <p className="cg-h3">Aucune réservation pour le moment</p>
+          <p className="mt-2 text-sm leading-6 text-campus-ink-700">Parcourez les sorties du campus pour trouver votre prochaine expérience.</p>
+          <a href="/sorties" className={`${buttonClass} mt-5`}>Découvrir les sorties <ArrowRight aria-hidden="true" size={16} /></a>
+        </div>
+      )}
+      <div className="mt-8 space-y-4">
+        {reservations.map((reservation) => (
+          <article key={reservation.id} className="cg-card p-4 sm:p-6">
+            <div className="flex items-start gap-4 sm:gap-6">
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+                  <StatusBadge status={reservation.statut} />
+                  <span className="text-[13px] font-semibold tracking-wide text-campus-ink-600">CODE : {reservation.codeReservation}</span>
+                </div>
+                <h2 className="cg-h3 mt-3">{reservation.sortieTitre}</h2>
+                <div className="mt-3 space-y-2 text-sm text-campus-ink-700">
+                  <span className="flex items-center gap-2"><CalendarDays aria-hidden="true" size={16} className="shrink-0 text-campus-brand-600" />{formatDate(reservation.dateSortie)}</span>
+                  <span className="flex items-center gap-2"><MapPin aria-hidden="true" size={16} className="shrink-0 text-campus-brand-600" />{reservation.lieu}</span>
+                  {reservation.statut === 'EnAttentePaiement' && <span className="block font-medium text-amber-800">Montant à régler : {Number(reservation.prix).toLocaleString('fr-FR')} FCFA</span>}
+                </div>
               </div>
-              <h2 className="mt-3 text-lg font-semibold leading-snug sm:text-xl">{reservation.sortieTitre}</h2>
-              <div className="mt-3 space-y-2 text-sm text-slate-600">
-                <span className="flex items-center gap-2"><CalendarDays size={16} className="shrink-0 text-campus-teal-700" />{formatDate(reservation.dateSortie)}</span>
-                <span className="flex items-center gap-2"><MapPin size={16} className="shrink-0 text-campus-teal-700" />{reservation.lieu}</span>
-                {reservation.statut === 'EnAttentePaiement' && <span className="block font-medium text-amber-800">Montant &#224; r&#233;gler : {Number(reservation.prix).toLocaleString('fr-FR')} FCFA</span>}
-              </div>
+              {reservation.sortieImageUrl && <img src={reservation.sortieImageUrl} alt={'Illustration de la sortie : ' + reservation.sortieTitre} loading="lazy" className="h-20 w-20 shrink-0 rounded-xl object-cover ring-1 ring-campus-sand-200 sm:h-28 sm:w-36" />}
             </div>
-            {reservation.sortieImageUrl && <img src={reservation.sortieImageUrl} alt={'Illustration de la sortie : ' + reservation.sortieTitre} loading="lazy" className="h-20 w-20 shrink-0 rounded-xl object-cover sm:h-28 sm:w-36" />}
-          </div>
-          <div className="mt-5 flex flex-wrap justify-end gap-2 border-t border-campus-slate-200 pt-4 sm:gap-3">
-            <a href={'/sorties/' + reservation.sortieId} className="inline-flex min-h-10 items-center gap-2 rounded-full bg-campus-teal-500 px-4 text-sm font-semibold text-campus-navy-950">Voir les d&#233;tails <ArrowRight size={15} /></a>
-            {reservation.statut === 'EnAttentePaiement' && <button disabled={paymentBusyId === reservation.id} onClick={() => payer(reservation.id)} className={buttonClass + ' min-h-10 px-4'}>{paymentBusyId === reservation.id ? 'Ouverture?' : 'Payer maintenant'} <ArrowRight size={15} /></button>}
-            {reservation.statut !== 'Annulee' && (reservation.statut !== 'Confirmee' || reservation.prix === 0) && <button onClick={() => setReservationToCancel(reservation)} className="min-h-10 rounded-full border border-campus-slate-200 px-4 text-sm font-semibold">Annuler</button>}
-          </div>
-        </article>
-      ))}
-    </div>
-    <ConfirmDialog
-      open={Boolean(reservationToCancel)}
-      title={feedbackMessages.confirmCancelReservationTitle}
-      description={feedbackMessages.confirmCancelReservation}
-      confirmLabel="Annuler la réservation"
-      danger
-      busy={cancelling}
-      onCancel={() => setReservationToCancel(null)}
-      onConfirm={() => reservationToCancel && cancel(reservationToCancel.id)}
-    />
-  </StudentLayout>
+            <div className="mt-5 flex flex-wrap justify-end gap-2 border-t border-campus-sand-200 pt-4 sm:gap-3">
+              <a href={'/sorties/' + reservation.sortieId} className={`${buttonClass} cg-btn-sm`}>Voir les détails <ArrowRight aria-hidden="true" size={15} /></a>
+              {reservation.statut === 'EnAttentePaiement' && (
+                <button disabled={paymentBusyId === reservation.id} onClick={() => payer(reservation.id)} className={`${buttonClass} cg-btn-sm`}>
+                  {paymentBusyId === reservation.id ? (
+                    <>
+                      <LoaderCircle aria-hidden="true" size={16} className={spinnerClass} /> Ouverture
+                    </>
+                  ) : (
+                    <>
+                      Payer maintenant <ArrowRight aria-hidden="true" size={15} />
+                    </>
+                  )}
+                </button>
+              )}
+              {reservation.statut !== 'Annulee' && (reservation.statut !== 'Confirmee' || reservation.prix === 0) && (
+                <button onClick={() => setReservationToCancel(reservation)} className="cg-btn cg-btn-danger cg-btn-sm">Annuler</button>
+              )}
+            </div>
+          </article>
+        ))}
+      </div>
+      <ConfirmDialog
+        open={Boolean(reservationToCancel)}
+        title={feedbackMessages.confirmCancelReservationTitle}
+        description={feedbackMessages.confirmCancelReservation}
+        confirmLabel="Annuler la réservation"
+        danger
+        busy={cancelling}
+        onCancel={() => setReservationToCancel(null)}
+        onConfirm={() => reservationToCancel && cancel(reservationToCancel.id)}
+      />
+    </StudentLayout>
+  )
 }
 
 export function PaiementsPage() {
@@ -433,10 +742,59 @@ export function PaiementsPage() {
     EnAttente: 'bg-amber-50 text-amber-800',
     Reussi: 'bg-emerald-50 text-emerald-700',
     Echoue: 'bg-red-50 text-red-700',
-    Annule: 'bg-slate-100 text-slate-600',
+    Annule: 'bg-campus-sand-100 text-campus-ink-600',
   }
 
-  return <StudentLayout><p className="text-xs font-bold uppercase tracking-[0.18em] text-campus-teal-700">Espace étudiant · ISGG</p><h1 className="mt-2 text-4xl font-semibold tracking-tight">Mes paiements</h1><p className="mt-3 text-slate-600">Consultez les paiements liés à vos réservations et reprenez un paiement en attente.</p>{error && <ErrorMessage>{error}</ErrorMessage>}{paiements.length === 0 && !error && <div className="mt-8 rounded-2xl border border-campus-slate-200 bg-white p-8 text-center"><CreditCard className="mx-auto text-campus-teal-700" size={28} /><p className="mt-3 text-lg font-semibold">Aucun paiement pour le moment</p><p className="mt-2 text-sm text-slate-600">Les paiements de vos réservations apparaîtront ici.</p><a href="/sorties" className={`${buttonClass} mt-5`}>Découvrir les sorties <ArrowRight size={16} /></a></div>}<div className="mt-8 space-y-4">{paiements.map((paiement) => <article key={paiement.id} className="rounded-2xl border border-campus-slate-200 bg-white p-5 sm:p-6"><div className="flex flex-wrap items-center justify-between gap-3"><span className={`rounded-full px-3 py-1 text-xs font-semibold ${statutClass[paiement.statut] ?? statutClass.EnAttente}`}>{statutLabel[paiement.statut] ?? paiement.statut}</span><span className="text-xs font-semibold text-slate-500">{paiement.fournisseur} · Réservation {paiement.codeReservation}</span></div><h2 className="mt-3 text-xl font-semibold">{paiement.sortieTitre}</h2><div className="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-sm text-slate-600"><span className="flex items-center gap-2"><CalendarDays size={16} className="text-campus-teal-700" />Sortie le {formatDate(paiement.dateSortie)}</span><span>Créé le {format(parseISO(paiement.dateCreation), 'd MMM yyyy · HH:mm', { locale: fr })}</span>{paiement.dateConfirmation && <span>Confirmé le {format(parseISO(paiement.dateConfirmation), 'd MMM yyyy · HH:mm', { locale: fr })}</span>}</div><div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-campus-slate-200 pt-4"><p className="text-lg font-semibold">{Number(paiement.montant).toLocaleString('fr-FR')} FCFA</p><div className="flex flex-wrap gap-3"><a href={`/sorties/${paiement.sortieId}`} className={secondaryButton}>Voir la sortie <ArrowRight size={15} /></a>{paiement.statut === 'EnAttente' && <button disabled={busyId === paiement.id} onClick={() => payer(paiement)} className={`${buttonClass} min-h-10 px-4`}>{busyId === paiement.id ? 'Ouverture…' : 'Payer maintenant'} <ArrowRight size={15} /></button>}</div></div></article>)}</div></StudentLayout>
+  return (
+    <StudentLayout>
+      <h1 className="cg-page-title">Mes paiements</h1>
+      <p className="cg-lead mt-3">Consultez les paiements liés à vos réservations et reprenez un paiement en attente.</p>
+      {error && <ErrorMessage>{error}</ErrorMessage>}
+      {paiements.length === 0 && !error && (
+        <div className="cg-card-elevated mt-8 p-8 text-center">
+          <CreditCard aria-hidden="true" className="mx-auto text-campus-brand-600" size={28} />
+          <p className="cg-h3 mt-3">Aucun paiement pour le moment</p>
+          <p className="mt-2 text-sm leading-6 text-campus-ink-700">Les paiements de vos réservations apparaîtront ici.</p>
+          <a href="/sorties" className={`${buttonClass} mt-5`}>Découvrir les sorties <ArrowRight aria-hidden="true" size={16} /></a>
+        </div>
+      )}
+      <div className="mt-8 space-y-4">
+        {paiements.map((paiement) => (
+          <article key={paiement.id} className="cg-card p-5 sm:p-6">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <span className={`rounded-full px-3 py-1 text-[13px] font-semibold ${statutClass[paiement.statut] ?? statutClass.EnAttente}`}>{statutLabel[paiement.statut] ?? paiement.statut}</span>
+              <span className="text-[13px] font-semibold text-campus-ink-600">{paiement.fournisseur} · Réservation {paiement.codeReservation}</span>
+            </div>
+            <h2 className="cg-h3 mt-3">{paiement.sortieTitre}</h2>
+            <div className="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-sm text-campus-ink-700">
+              <span className="flex items-center gap-2"><CalendarDays aria-hidden="true" size={16} className="text-campus-brand-600" />Sortie le {formatDate(paiement.dateSortie)}</span>
+              <span>Créé le {format(parseISO(paiement.dateCreation), 'd MMM yyyy · HH:mm', { locale: fr })}</span>
+              {paiement.dateConfirmation && <span>Confirmé le {format(parseISO(paiement.dateConfirmation), 'd MMM yyyy · HH:mm', { locale: fr })}</span>}
+            </div>
+            <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-campus-sand-200 pt-4">
+              <p className="text-lg font-bold text-campus-ink-950">{Number(paiement.montant).toLocaleString('fr-FR')} FCFA</p>
+              <div className="flex flex-wrap gap-3">
+                <a href={`/sorties/${paiement.sortieId}`} className={`${secondaryButton} cg-btn-sm`}>Voir la sortie <ArrowRight aria-hidden="true" size={15} /></a>
+                {paiement.statut === 'EnAttente' && (
+                  <button disabled={busyId === paiement.id} onClick={() => payer(paiement)} className={`${buttonClass} cg-btn-sm`}>
+                    {busyId === paiement.id ? (
+                      <>
+                        <LoaderCircle aria-hidden="true" size={16} className={spinnerClass} /> Ouverture
+                      </>
+                    ) : (
+                      <>
+                        Payer maintenant <ArrowRight aria-hidden="true" size={15} />
+                      </>
+                    )}
+                  </button>
+                )}
+              </div>
+            </div>
+          </article>
+        ))}
+      </div>
+    </StudentLayout>
+  )
 }
 
 export function TicketsPage() {
@@ -461,35 +819,88 @@ export function TicketsPage() {
     return () => window.removeEventListener('keydown', fermerAvecEchap)
   }, [ticketAffiche])
 
-  return <StudentLayout>
-    <p className="text-xs font-bold uppercase tracking-[0.18em] text-campus-teal-700">Espace &Eacute;tudiant &middot; ISGG</p>
-    <h1 className="mt-2 text-4xl font-semibold tracking-tight">Mes tickets</h1>
-    <p className="mt-3 text-slate-600">Retrouvez, consultez et t&eacute;l&eacute;chargez les tickets &eacute;mis apr&egrave;s confirmation de vos paiements.</p>
-    {error && <ErrorMessage>{error}</ErrorMessage>}
-    {loading ? <p className="mt-8 rounded-2xl border border-campus-slate-200 bg-white p-8 text-center text-sm text-slate-500">Chargement de vos tickets&hellip;</p> : tickets.length === 0 && !error ? <div className="mt-8 rounded-2xl border border-campus-slate-200 bg-white p-8 text-center"><TicketCheck className="mx-auto text-campus-teal-700" size={30} /><p className="mt-3 text-lg font-semibold">Aucun ticket pour le moment</p><p className="mt-2 text-sm text-slate-600">Un ticket sera cr&eacute;&eacute; apr&egrave;s confirmation du paiement d&rsquo;une sortie.</p><a href="/sorties" className={`${buttonClass} mt-5`}>D&eacute;couvrir les sorties <ArrowRight size={16} /></a></div> : <div className="mt-8 space-y-4">
-      {tickets.map((ticket) => <article key={ticket.id} className="rounded-2xl border border-campus-slate-200 bg-white p-5 shadow-sm sm:p-6">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="min-w-0"><p className="text-xs font-bold uppercase tracking-wider text-campus-teal-700">Ticket {formatTicketNumber(ticket.numero)}</p><h2 className="mt-2 text-xl font-semibold">{ticket.sortieTitre}</h2></div>
-          <div className="flex flex-wrap gap-2"><button type="button" onClick={() => setTicketAffiche(ticket)} className={`${secondaryButton} min-h-10 px-4`}><Eye size={16} /> Voir le ticket</button><a href={`/api/tickets/${ticket.id}/pdf`} download className={`${buttonClass} min-h-10 px-4`}><Download size={16} /> T&eacute;l&eacute;charger le PDF</a></div>
+  return (
+    <StudentLayout>
+      <h1 className="cg-page-title">Mes tickets</h1>
+      <p className="cg-lead mt-3">Retrouvez, consultez et téléchargez les tickets émis après confirmation de vos paiements.</p>
+      {error && <ErrorMessage>{error}</ErrorMessage>}
+      {loading ? (
+        <p className="cg-card-elevated mt-8 flex items-center justify-center gap-3 p-8 text-center text-sm text-campus-ink-600">
+          <LoaderCircle aria-hidden="true" size={20} className={spinnerClass} /> Chargement de vos tickets
+        </p>
+      ) : tickets.length === 0 && !error ? (
+        <div className="cg-card-elevated mt-8 p-8 text-center">
+          <TicketCheck aria-hidden="true" className="mx-auto text-campus-brand-600" size={30} />
+          <p className="cg-h3 mt-3">Aucun ticket pour le moment</p>
+          <p className="mt-2 text-sm leading-6 text-campus-ink-700">Un ticket sera créé après confirmation du paiement d’une sortie.</p>
+          <a href="/sorties" className={`${buttonClass} mt-5`}>Découvrir les sorties <ArrowRight aria-hidden="true" size={16} /></a>
         </div>
-        <div className="mt-5 grid gap-4 border-t border-campus-slate-200 pt-4 text-sm sm:grid-cols-2 lg:grid-cols-3">
-          <p><span className="block text-xs font-semibold uppercase text-slate-500">&Eacute;tudiant</span><span className="mt-1 block font-medium">{ticket.prenom} {ticket.nom}</span></p>
-          <p><span className="block text-xs font-semibold uppercase text-slate-500">Matricule</span><span className="mt-1 block font-medium">{ticket.matricule}</span></p>
-          <p><span className="block text-xs font-semibold uppercase text-slate-500">Fili&egrave;re &middot; Niveau</span><span className="mt-1 block font-medium">{ticket.filiere} &middot; {ticket.niveau}</span></p>
-          <p><span className="block text-xs font-semibold uppercase text-slate-500">D&eacute;part</span><span className="mt-1 block font-medium">{formatDate(ticket.dateSortie)} &agrave; {ticket.heureDepart?.slice(0, 5)}</span></p>
-          <p><span className="block text-xs font-semibold uppercase text-slate-500">Lieu</span><span className="mt-1 block font-medium">{ticket.lieuDepart}</span></p>
-          <p><span className="block text-xs font-semibold uppercase text-slate-500">Montant pay&eacute;</span><span className="mt-1 block font-semibold text-campus-teal-700">{formatTicketAmount(ticket.montantPaye)}</span></p>
+      ) : (
+        <div className="mt-8 space-y-4">
+          {tickets.map((ticket) => (
+            <article key={ticket.id} className="cg-card p-5 sm:p-6">
+              <div className="flex flex-wrap items-start justify-between gap-4">
+                <div className="min-w-0">
+                  <p className="text-[13px] font-bold uppercase tracking-wider text-campus-brand-700">Ticket {formatTicketNumber(ticket.numero)}</p>
+                  <h2 className="cg-h3 mt-2">{ticket.sortieTitre}</h2>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <button type="button" onClick={() => setTicketAffiche(ticket)} className={`${secondaryButton} cg-btn-sm`}><Eye aria-hidden="true" size={16} /> Voir le ticket</button>
+                  <a href={`/api/tickets/${ticket.id}/pdf`} download className={`${buttonClass} cg-btn-sm`}><Download aria-hidden="true" size={16} /> Télécharger le PDF</a>
+                </div>
+              </div>
+              <div className="mt-5 grid gap-4 border-t border-campus-sand-200 pt-4 text-sm sm:grid-cols-2 lg:grid-cols-3">
+                <p><span className="block text-[13px] font-semibold uppercase tracking-wide text-campus-ink-600">Étudiant</span><span className="mt-1 block font-medium text-campus-ink-950">{ticket.prenom} {ticket.nom}</span></p>
+                <p><span className="block text-[13px] font-semibold uppercase tracking-wide text-campus-ink-600">Matricule</span><span className="mt-1 block font-medium text-campus-ink-950">{ticket.matricule}</span></p>
+                <p><span className="block text-[13px] font-semibold uppercase tracking-wide text-campus-ink-600">Filière · Niveau</span><span className="mt-1 block font-medium text-campus-ink-950">{ticket.filiere} · {ticket.niveau}</span></p>
+                <p><span className="block text-[13px] font-semibold uppercase tracking-wide text-campus-ink-600">Départ</span><span className="mt-1 block font-medium text-campus-ink-950">{formatDate(ticket.dateSortie)} à {ticket.heureDepart?.slice(0, 5)}</span></p>
+                <p><span className="block text-[13px] font-semibold uppercase tracking-wide text-campus-ink-600">Lieu</span><span className="mt-1 block font-medium text-campus-ink-950">{ticket.lieuDepart}</span></p>
+                <p><span className="block text-[13px] font-semibold uppercase tracking-wide text-campus-ink-600">Montant payé</span><span className="mt-1 block font-semibold text-campus-brand-700">{formatTicketAmount(ticket.montantPaye)}</span></p>
+              </div>
+            </article>
+          ))}
         </div>
-      </article>)}
-    </div>}
-    {ticketAffiche && <div className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-campus-navy-950/65 p-4 backdrop-blur-sm" onMouseDown={(event) => { if (event.target === event.currentTarget) setTicketAffiche(null) }}>
-      <section role="dialog" aria-modal="true" aria-labelledby="apercu-ticket-title" className="my-auto w-full max-w-2xl overflow-hidden rounded-3xl bg-white shadow-2xl">
-        <div className="relative bg-campus-navy-950 px-6 py-7 text-white sm:px-9"><button type="button" onClick={() => setTicketAffiche(null)} aria-label="Fermer l'apercu du ticket" className="absolute right-4 top-4 grid size-10 place-items-center rounded-full border border-white/20 text-2xl leading-none text-white transition hover:bg-white/10">&times;</button><p className="text-xs font-bold uppercase tracking-[0.22em] text-campus-teal-300">CAMPUS GO &middot; ISGG B&eacute;nin</p><p className="mt-5 text-xs font-semibold uppercase tracking-[0.18em] text-slate-300">Ticket de sortie</p><h2 id="apercu-ticket-title" className="mt-2 pr-8 text-2xl font-semibold sm:text-3xl">{ticketAffiche.sortieTitre}</h2><div className="mt-5 inline-flex rounded-xl border border-campus-teal-400/50 bg-campus-teal-400/10 px-4 py-2 font-mono text-sm font-bold tracking-[0.12em] text-campus-teal-200">{formatTicketNumber(ticketAffiche.numero)}</div></div>
-        <div className="grid gap-6 p-6 sm:grid-cols-2 sm:p-9"><div><p className="text-xs font-bold uppercase tracking-wider text-campus-teal-700">&Eacute;tudiant</p><p className="mt-2 text-lg font-semibold">{ticketAffiche.prenom} {ticketAffiche.nom}</p><p className="mt-1 text-sm text-slate-600">Matricule : {ticketAffiche.matricule}</p><p className="mt-1 text-sm text-slate-600">{ticketAffiche.filiere} &middot; {ticketAffiche.niveau}</p></div><div><p className="text-xs font-bold uppercase tracking-wider text-campus-teal-700">D&eacute;part</p><p className="mt-2 font-semibold">{formatDate(ticketAffiche.dateSortie)} &agrave; {ticketAffiche.heureDepart?.slice(0, 5)}</p><p className="mt-1 text-sm text-slate-600">{ticketAffiche.lieuDepart}</p></div><div className="sm:col-span-2"><div className="flex items-center justify-between gap-4 rounded-2xl bg-slate-50 px-5 py-4"><span className="text-sm font-medium text-slate-600">Montant pay&eacute;</span><span className="text-lg font-bold text-campus-navy-950">{formatTicketAmount(ticketAffiche.montantPaye)}</span></div></div></div>
-        <div className="flex flex-wrap justify-end gap-3 border-t border-campus-slate-200 bg-slate-50 px-6 py-4 sm:px-9"><button type="button" onClick={() => setTicketAffiche(null)} className={secondaryButton}>Fermer</button><a href={`/api/tickets/${ticketAffiche.id}/pdf`} download className={buttonClass}><Download size={16} /> T&eacute;l&eacute;charger le PDF</a></div>
-      </section>
-    </div>}
-  </StudentLayout>
+      )}
+      {ticketAffiche && (
+        <div className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-campus-ink-950/65 p-4 backdrop-blur-sm" onMouseDown={(event) => { if (event.target === event.currentTarget) setTicketAffiche(null) }}>
+          <section role="dialog" aria-modal="true" aria-labelledby="apercu-ticket-title" className="my-auto w-full max-w-2xl overflow-hidden rounded-3xl border border-campus-sand-200 bg-white shadow-2xl">
+            <div className="relative bg-campus-ink-950 px-6 py-7 text-white sm:px-9">
+              <button type="button" onClick={() => setTicketAffiche(null)} aria-label="Fermer l’aperçu du ticket" className="absolute right-4 top-4 grid size-10 place-items-center rounded-full border border-white/20 text-white transition hover:bg-white/10">
+                <X aria-hidden="true" size={18} />
+              </button>
+              <p className="text-[13px] font-bold uppercase tracking-[0.22em] text-campus-brand-300">CAMPUS GO · ISGG Bénin</p>
+              <p className="mt-5 text-[13px] font-semibold uppercase tracking-[0.18em] text-campus-sand-300">Ticket de sortie</p>
+              <h2 id="apercu-ticket-title" className="cg-h2 mt-2 pr-8 text-white">{ticketAffiche.sortieTitre}</h2>
+              <div className="mt-5 inline-flex rounded-xl border border-campus-brand-400/50 bg-campus-brand-400/10 px-4 py-2 font-mono text-sm font-bold tracking-[0.12em] text-campus-brand-200">{formatTicketNumber(ticketAffiche.numero)}</div>
+            </div>
+            <div className="grid gap-6 p-6 sm:grid-cols-2 sm:p-9">
+              <div>
+                <p className="text-[13px] font-bold uppercase tracking-wider text-campus-brand-700">Étudiant</p>
+                <p className="mt-2 text-lg font-semibold text-campus-ink-950">{ticketAffiche.prenom} {ticketAffiche.nom}</p>
+                <p className="mt-1 text-sm text-campus-ink-700">Matricule : {ticketAffiche.matricule}</p>
+                <p className="mt-1 text-sm text-campus-ink-700">{ticketAffiche.filiere} · {ticketAffiche.niveau}</p>
+              </div>
+              <div>
+                <p className="text-[13px] font-bold uppercase tracking-wider text-campus-brand-700">Départ</p>
+                <p className="mt-2 font-semibold text-campus-ink-950">{formatDate(ticketAffiche.dateSortie)} à {ticketAffiche.heureDepart?.slice(0, 5)}</p>
+                <p className="mt-1 text-sm text-campus-ink-700">{ticketAffiche.lieuDepart}</p>
+              </div>
+              <div className="sm:col-span-2">
+                <div className="flex items-center justify-between gap-4 rounded-2xl border border-campus-sand-200 bg-campus-sand-50 px-5 py-4">
+                  <span className="text-sm font-medium text-campus-ink-700">Montant payé</span>
+                  <span className="text-lg font-bold text-campus-ink-950">{formatTicketAmount(ticketAffiche.montantPaye)}</span>
+                </div>
+              </div>
+            </div>
+            <div className="flex flex-wrap justify-end gap-3 border-t border-campus-sand-200 bg-campus-sand-50 px-6 py-4 sm:px-9">
+              <button type="button" onClick={() => setTicketAffiche(null)} className={secondaryButton}>Fermer</button>
+              <a href={`/api/tickets/${ticketAffiche.id}/pdf`} download className={buttonClass}><Download aria-hidden="true" size={16} /> Télécharger le PDF</a>
+            </div>
+          </section>
+        </div>
+      )}
+    </StudentLayout>
+  )
 }
 
 export function PaiementRetourPage() {
@@ -519,11 +930,38 @@ export function PaiementRetourPage() {
     else if (resultat) notifyErrorMessage(feedbackMessages.paymentFailed)
     confirmationNotifiee.current = true
   }, [enAttente, loading, paiementApresAnnulation, paye, resultat])
-  return <StudentLayout><section className="mx-auto mt-12 max-w-2xl rounded-3xl border border-campus-slate-200 bg-white p-7 text-center shadow-sm sm:p-10"><span className={`mx-auto grid size-14 place-items-center rounded-full text-2xl font-bold ${paiementApresAnnulation ? 'bg-amber-50 text-amber-700' : paye ? 'bg-emerald-50 text-emerald-700' : enAttente || loading ? 'bg-amber-50 text-amber-700' : 'bg-red-50 text-red-700'}`}>{loading ? '…' : paye ? '✓' : enAttente ? '…' : '!'}</span><h1 className="mt-5 text-3xl font-semibold">{loading ? 'Vérification du paiement' : paiementApresAnnulation ? 'Paiement reçu après annulation' : paye ? 'Paiement confirmé' : enAttente ? 'Paiement encore en attente' : 'Paiement non confirmé'}</h1><p className="mt-3 leading-6 text-slate-600">{loading ? 'Nous vérifions le statut auprès de FedaPay.' : paiementApresAnnulation ? feedbackMessages.paymentReceivedAfterCancellation : paye ? 'Votre réservation est confirmée.' : enAttente ? 'La transaction est encore en cours. Consultez vos réservations pour relancer la vérification.' : error || 'La réservation n’a pas été confirmée.'}</p>{error && !loading && <ErrorMessage>{error}</ErrorMessage>}<div className="mt-7 flex flex-wrap justify-center gap-3"><a href="/reservations" className={buttonClass}>Mes réservations</a><a href="/sorties" className={secondaryButton}>Retour aux sorties</a></div></section></StudentLayout>
+  return (
+    <StudentLayout>
+      <section className="cg-card-elevated mx-auto mt-12 max-w-2xl p-7 text-center sm:p-10">
+        <span className={`mx-auto grid size-16 place-items-center rounded-full ${paiementApresAnnulation ? 'bg-amber-50 text-amber-700' : paye ? 'bg-emerald-50 text-emerald-700' : enAttente || loading ? 'bg-amber-50 text-amber-700' : 'bg-red-50 text-red-700'}`}>
+          {loading ? (
+            <LoaderCircle aria-hidden="true" size={30} className={spinnerClass} />
+          ) : paye ? (
+            <CheckCircle2 aria-hidden="true" size={30} />
+          ) : enAttente ? (
+            <Clock3 aria-hidden="true" size={30} />
+          ) : (
+            <CircleAlert aria-hidden="true" size={30} />
+          )}
+        </span>
+        <h1 className="cg-page-title mt-5">
+          {loading ? 'Vérification du paiement' : paiementApresAnnulation ? 'Paiement reçu après annulation' : paye ? 'Paiement confirmé' : enAttente ? 'Paiement encore en attente' : 'Paiement non confirmé'}
+        </h1>
+        <p className="cg-lead mx-auto mt-3">
+          {loading ? 'Nous vérifions le statut auprès de FedaPay.' : paiementApresAnnulation ? feedbackMessages.paymentReceivedAfterCancellation : paye ? 'Votre réservation est confirmée.' : enAttente ? 'La transaction est encore en cours. Consultez vos réservations pour relancer la vérification.' : error || 'La réservation n’a pas été confirmée.'}
+        </p>
+        {error && !loading && <ErrorMessage>{error}</ErrorMessage>}
+        <div className="mt-7 flex flex-wrap justify-center gap-3">
+          <a href="/reservations" className={buttonClass}>Mes réservations</a>
+          <a href="/sorties" className={secondaryButton}>Retour aux sorties</a>
+        </div>
+      </section>
+    </StudentLayout>
+  )
 }
 
 function StatusBadge({ status }) {
-  const styles = status === 'Confirmee' ? 'bg-campus-teal-50 text-campus-teal-700' : status === 'Annulee' ? 'bg-red-50 text-red-700' : 'bg-amber-50 text-amber-800'
+  const styles = status === 'Confirmee' ? 'bg-emerald-50 text-emerald-700' : status === 'Annulee' ? 'bg-red-50 text-red-700' : 'bg-amber-50 text-amber-800'
   const label = status === 'Confirmee' ? 'Confirmée' : status === 'Annulee' ? 'Annulée' : 'En attente de paiement'
-  return <span className={`rounded-full px-3 py-1 text-xs font-semibold ${styles}`}>{label}</span>
+  return <span className={`rounded-full px-3 py-1 text-[13px] font-semibold ${styles}`}>{label}</span>
 }

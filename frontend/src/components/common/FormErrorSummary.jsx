@@ -1,3 +1,5 @@
+import { useEffect, useRef } from 'react'
+
 const labels = {
   nom: 'Nom',
   prenom: 'Prénom',
@@ -33,13 +35,30 @@ export default function FormErrorSummary({ errors }) {
       .filter(Boolean)
       .map((message) => ({ name, message })),
   )
+  const alertRef = useRef(null)
+  const errorCount = entries.length
+  useEffect(() => {
+    if (errorCount > 0) {
+      alertRef.current?.focus()
+    }
+  }, [errorCount])
+
   if (entries.length === 0) return null
 
   return (
-    <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+    <div
+      ref={alertRef}
+      tabIndex={-1}
+      role="alert"
+      className="rounded-xl border border-red-200 bg-red-50 px-4 py-3.5 text-sm leading-6 text-red-900 focus:outline-none"
+    >
       <p className="font-semibold">Vérifiez les champs suivants :</p>
       <ul className="mt-2 list-inside list-disc space-y-1">
-        {entries.map((entry, index) => <li key={`${entry.name}-${index}`}><strong>{labelFor(entry.name)} :</strong> {entry.message}</li>)}
+        {entries.map((entry, index) => (
+          <li key={`${entry.name}-${index}`}>
+            <strong>{labelFor(entry.name)} :</strong> {entry.message}
+          </li>
+        ))}
       </ul>
     </div>
   )

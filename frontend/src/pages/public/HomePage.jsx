@@ -3,8 +3,10 @@ import {
   ArrowDown,
   ArrowRight,
   CalendarDays,
+  CircleAlert,
   CircleCheck,
   Compass,
+  LoaderCircle,
 } from 'lucide-react'
 import { motion, useReducedMotion } from 'motion/react'
 import PublicFooter from '@/components/navigation/PublicFooter.jsx'
@@ -19,8 +21,6 @@ const revealTransition = {
   duration: 0.52,
   ease: [0.22, 1, 0.36, 1],
 }
-const sectionHeadingClasses =
-  'text-[clamp(2rem,3.5vw,2.75rem)] font-semibold leading-[1.04] tracking-[-0.05em] text-campus-navy-950'
 
 const heroContentVariants = {
   hidden: {},
@@ -85,7 +85,7 @@ function HeroSection() {
     <section
       aria-labelledby="home-title"
       data-navigation-section="accueil"
-      className="relative isolate flex min-h-[640px] items-center overflow-hidden bg-campus-navy-950 text-white md:min-h-[660px] lg:min-h-[700px]"
+      className="relative isolate flex min-h-[640px] items-center overflow-hidden bg-campus-ink-950 text-white md:min-h-[660px] lg:min-h-[700px]"
     >
       <motion.img
         src={heroImage}
@@ -99,7 +99,7 @@ function HeroSection() {
       />
       <div
         aria-hidden="true"
-        className="absolute inset-0 -z-10 bg-linear-to-r from-campus-navy-950/95 via-campus-navy-950/80 to-campus-navy-950/15 after:absolute after:inset-0 after:bg-linear-to-t after:from-campus-navy-950/55 after:via-transparent after:to-campus-navy-950/10"
+        className="absolute inset-0 -z-10 bg-linear-to-r from-campus-ink-950/95 via-campus-ink-950/80 to-campus-ink-950/20 after:absolute after:inset-0 after:bg-linear-to-t after:from-campus-ink-950/60 after:via-transparent after:to-campus-ink-950/10"
       />
 
       <div className="mx-auto flex w-full max-w-7xl items-center px-5 pb-24 pt-16 sm:px-8 md:py-20 lg:px-12">
@@ -109,29 +109,19 @@ function HeroSection() {
           initial={shouldReduceMotion ? false : 'hidden'}
           animate={shouldReduceMotion ? undefined : 'visible'}
         >
-          <motion.p
-            variants={heroItemVariants}
-            className="mb-6 inline-flex items-center gap-3 text-[11px] font-semibold uppercase tracking-[0.2em] text-slate-100"
-          >
-            <span
-              aria-hidden="true"
-              className="h-px w-8 bg-campus-teal-500"
-            />
-            ISGG · Expériences académiques
-          </motion.p>
           <motion.h1
             id="home-title"
             variants={heroItemVariants}
-            className="max-w-[680px] text-[clamp(3rem,6vw,5rem)] font-semibold leading-[0.99] tracking-[-0.06em] text-white"
+            className="cg-display max-w-[680px] text-white"
           >
             Explorez plus.{' '}
-            <span className="mt-1 block text-campus-teal-500">
+            <span className="mt-1 block text-campus-brand-500">
               Vivez autrement.
             </span>
           </motion.h1>
           <motion.p
             variants={heroItemVariants}
-            className="mt-7 max-w-[510px] text-base leading-7 text-slate-100 sm:text-lg sm:leading-8"
+            className="mt-7 max-w-[510px] text-base leading-7 text-campus-sand-100 sm:text-lg sm:leading-8"
           >
             Visites, immersions et voyages d’étude conçus avec l’ISGG pour
             relier vos apprentissages aux réalités du Bénin.
@@ -143,21 +133,21 @@ function HeroSection() {
           >
             <a
               href="/sorties"
-              className="group inline-flex min-h-12 items-center justify-center gap-3 rounded-full bg-campus-teal-500 px-6 text-sm font-semibold text-campus-navy-950 transition-[background-color,transform] hover:-translate-y-0.5 hover:bg-campus-teal-50 active:translate-y-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white motion-reduce:transform-none motion-reduce:transition-none"
+              className="cg-btn cg-btn-primary cg-btn-lg group focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
             >
               Découvrir les sorties
               <ArrowRight
                 aria-hidden="true"
-                size={17}
-                className="transition-transform group-hover:translate-x-1 motion-reduce:transform-none motion-reduce:transition-none"
+                size={18}
+                className="transition-transform group-hover:scale-110 motion-reduce:transform-none motion-reduce:transition-none"
               />
             </a>
             <a
               href="#fonctionnement"
-              className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full border border-white/50 px-6 text-sm font-semibold text-white transition-[background-color,border-color] hover:border-white hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-campus-teal-500 motion-reduce:transition-none"
+              className="cg-btn cg-btn-outline-light cg-btn-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
             >
               Comment ça marche
-              <ArrowDown aria-hidden="true" size={16} />
+              <ArrowDown aria-hidden="true" size={17} />
             </a>
           </motion.div>
         </motion.div>
@@ -165,19 +155,21 @@ function HeroSection() {
 
       <div className="absolute inset-x-0 bottom-0">
         <div className="mx-auto max-w-7xl px-5 sm:px-8 lg:px-12">
-          <div className="flex items-center justify-between border-t border-white/20 py-5 text-[11px] font-medium tracking-wide text-slate-200">
+          <div className="flex items-center justify-between gap-4 border-t border-white/20 py-5 text-[13px] font-medium tracking-wide text-campus-sand-200">
             <a
               href="#sorties"
-              className="group inline-flex items-center gap-2 rounded-sm uppercase tracking-[0.12em] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-campus-teal-500"
+              className="group inline-flex min-h-11 items-center gap-2 rounded-sm font-semibold uppercase tracking-[0.12em] text-campus-sand-100 transition-colors hover:text-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
             >
               <ArrowDown
                 aria-hidden="true"
-                size={14}
-                className="transition-transform group-hover:translate-y-1 motion-reduce:transform-none motion-reduce:transition-none"
+                size={15}
+                className="transition-transform group-hover:scale-110 motion-reduce:transform-none motion-reduce:transition-none"
               />
               Découvrir l’agenda
             </a>
-            <span className="hidden sm:inline">Campus ISGG · Bénin</span>
+            <span className="hidden text-campus-sand-300 sm:inline">
+              Campus ISGG · Bénin
+            </span>
           </div>
         </div>
       </div>
@@ -205,19 +197,19 @@ function UpcomingOutingsSection() {
     <section
       id="sorties"
       aria-labelledby="outings-title"
-      className="scroll-mt-6 bg-campus-slate-50 py-[clamp(40px,6vw,64px)]"
+      className="scroll-mt-6 bg-campus-sand-50 py-[clamp(40px,6vw,64px)]"
     >
       <div className="mx-auto max-w-7xl px-5 sm:px-8 lg:px-12">
-        <ScrollReveal className="border-b border-campus-slate-200 pb-6 sm:pb-7">
+        <ScrollReveal className="border-b border-campus-sand-200 pb-6 sm:pb-7">
           <div className="max-w-3xl">
             <h2
               id="outings-title"
-              className={sectionHeadingClasses}
+              className="cg-h2"
             >
               Nos prochaines expériences
             </h2>
             <div className="mt-3 grid gap-4 md:grid-cols-[minmax(0,1fr)_auto] md:items-end md:gap-6">
-              <p className="max-w-xl text-sm leading-6 text-slate-600 sm:text-base sm:leading-7">
+              <p className="cg-lead max-w-xl">
                 {loading
                   ? 'Chargement des sorties accessibles aux étudiants…'
                   : error
@@ -229,9 +221,37 @@ function UpcomingOutingsSection() {
         </ScrollReveal>
 
         <div className="mt-6 grid auto-rows-fr items-stretch gap-5 sm:grid-cols-2 lg:grid-cols-3 lg:gap-6">
-          {loading && <p role="status" className="rounded-2xl border border-campus-slate-200 bg-white p-6 text-sm text-slate-600 sm:col-span-2 lg:col-span-3">Chargement des sorties publiées…</p>}
-          {!loading && error && <p role="alert" className="rounded-2xl border border-red-200 bg-red-50 p-6 text-sm text-red-800 sm:col-span-2 lg:col-span-3">{error}</p>}
-          {!loading && !error && outings.length === 0 && <p className="text-sm text-slate-500 sm:col-span-2 lg:col-span-3">Les sorties publiées par les organisateurs apparaîtront ici.</p>}
+          {loading && (
+            <p
+              role="status"
+              className="cg-card flex items-center gap-3 p-6 text-[15px] leading-6 text-campus-ink-700 sm:col-span-2 lg:col-span-3"
+            >
+              <LoaderCircle
+                aria-hidden="true"
+                size={18}
+                className="shrink-0 animate-spin text-campus-brand-600 motion-reduce:animate-none"
+              />
+              Chargement des sorties publiées…
+            </p>
+          )}
+          {!loading && error && (
+            <p
+              role="alert"
+              className="flex items-start gap-3 rounded-[1.25rem] border border-red-200 bg-red-50 p-6 text-[15px] leading-6 text-red-800 sm:col-span-2 lg:col-span-3"
+            >
+              <CircleAlert
+                aria-hidden="true"
+                size={18}
+                className="mt-0.5 shrink-0"
+              />
+              <span>{error}</span>
+            </p>
+          )}
+          {!loading && !error && outings.length === 0 && (
+            <p className="cg-card p-6 text-[15px] leading-6 text-campus-ink-600 sm:col-span-2 lg:col-span-3">
+              Les sorties publiées par les organisateurs apparaîtront ici.
+            </p>
+          )}
           {!loading && !error && displayedOutings.map((outing, index) => (
             <ScrollReveal
               key={outing.id ?? outing.slug}
@@ -254,26 +274,25 @@ function HowItWorksSection() {
     <section
       id="fonctionnement"
       aria-labelledby="how-it-works-title"
-      className="scroll-mt-6 overflow-hidden bg-campus-slate-50"
+      className="scroll-mt-6 overflow-hidden bg-white"
     >
-      <div aria-hidden="true" className="h-px w-full bg-campus-slate-200" />
+      <div aria-hidden="true" className="h-px w-full bg-campus-sand-200" />
       <div className="mx-auto max-w-7xl px-5 py-16 sm:px-8 sm:py-20 lg:px-12 lg:py-24">
         <ScrollReveal className="max-w-3xl">
-          <p className="inline-flex items-center gap-3 text-[11px] font-bold uppercase tracking-[0.18em] text-campus-teal-700">
-            <span aria-hidden="true" className="h-0.5 w-8 bg-campus-teal-500" />
-            Parcours &eacute;tudiant
-          </p>
-          <h2 id="how-it-works-title" className="mt-4 text-[clamp(2.25rem,4vw,3.25rem)] font-semibold leading-[1.06] tracking-[-0.055em] text-campus-navy-950">
-            Votre sortie r&#233;serv&#233;e
-            <span className="block text-campus-teal-700">en trois &#233;tapes.</span>
+          <h2 id="how-it-works-title" className="cg-h2">
+            Votre sortie réservée{' '}
+            <span className="block text-campus-brand-700">en trois étapes.</span>
           </h2>
-          <p className="mt-4 max-w-2xl text-sm leading-6 text-slate-600 sm:text-base sm:leading-7">
-            Trois &#233;tapes pour choisir une exp&eacute;rience et pr&eacute;parer votre participation.
+          <p className="cg-lead mt-4 max-w-2xl">
+            Trois étapes pour choisir une expérience et préparer votre participation.
           </p>
         </ScrollReveal>
 
         <div className="relative mt-12 sm:mt-16">
-          <div aria-hidden="true" className="pointer-events-none absolute bottom-12 left-8 top-10 w-px bg-campus-teal-700/25 md:bottom-auto md:left-[16.6667%] md:right-[16.6667%] md:top-10 md:h-px md:w-auto" />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute bottom-12 left-8 top-10 w-px bg-campus-sand-300 md:bottom-auto md:left-[16.6667%] md:right-[16.6667%] md:top-10 md:h-px md:w-auto"
+          />
           <ol className="relative grid grid-cols-1 gap-9 md:grid-cols-3 md:gap-5 lg:gap-8">
             {studentSteps.map((step, index) => (
               <motion.li
@@ -284,19 +303,37 @@ function HowItWorksSection() {
                 transition={{ ...revealTransition, delay: index * 0.08 }}
                 className="flex items-center gap-5 md:flex-col md:gap-0 md:px-3 md:text-center"
               >
-                <div className="relative z-10 grid size-[72px] shrink-0 place-items-center rounded-full border border-campus-teal-700/15 bg-campus-teal-500/10 md:size-[82px]">
-                  <span className={'grid size-12 place-items-center rounded-full shadow-sm md:size-14 ' + (index === 1 ? 'bg-campus-teal-700 text-white' : index === 2 ? 'bg-campus-navy-950 text-campus-teal-500' : 'border-2 border-campus-teal-700 bg-white text-campus-teal-700')}>
-                    <step.icon aria-hidden="true" size={21} strokeWidth={2.2} />
+                <div className="relative z-10 grid size-[72px] shrink-0 place-items-center rounded-full border border-campus-sand-200 bg-campus-sand-50 md:size-[82px]">
+                  <span
+                    className={
+                      'grid size-12 place-items-center rounded-full shadow-sm md:size-14 ' +
+                      (index === 0
+                        ? 'bg-campus-brand-500 text-campus-ink-950'
+                        : index === 1
+                          ? 'bg-campus-ink-950 text-white'
+                          : 'border-2 border-campus-ink-950 bg-white text-campus-ink-950')
+                    }
+                  >
+                    <step.icon aria-hidden="true" size={22} strokeWidth={2.2} />
                   </span>
-                  <span className={'absolute -right-0.5 -top-0.5 grid size-7 place-items-center rounded-full text-xs font-bold shadow-sm ' + (index === 1 ? 'bg-campus-navy-950 text-white' : 'bg-campus-teal-500 text-campus-navy-950')}>
+                  <span
+                    className={
+                      'absolute -right-0.5 -top-0.5 grid size-7 place-items-center rounded-full text-[13px] font-bold shadow-sm ' +
+                      (index === 0
+                        ? 'bg-campus-ink-950 text-white'
+                        : index === 1
+                          ? 'bg-campus-brand-500 text-campus-ink-950'
+                          : 'border border-campus-ink-950 bg-white text-campus-ink-950')
+                    }
+                  >
                     {step.number}
                   </span>
                 </div>
                 <div className="md:mt-5 md:max-w-sm">
-                  <h3 className="text-lg font-semibold tracking-[-0.025em] text-campus-navy-950 sm:text-xl">
+                  <h3 className="font-heading text-lg font-bold tracking-[-0.025em] text-campus-ink-950 sm:text-xl">
                     {step.title}
                   </h3>
-                  <p className="mt-2 text-sm leading-6 text-slate-600 sm:text-[15px]">
+                  <p className="mt-2 text-[15px] leading-6 text-campus-ink-700 sm:text-base sm:leading-7">
                     {step.description}
                   </p>
                 </div>
@@ -311,9 +348,12 @@ function HowItWorksSection() {
 
 export default function HomePage() {
   return (
-    <div className="min-h-screen bg-white text-campus-navy-950">
+    <div className="min-h-screen bg-white text-campus-ink-950">
+      <a href="#contenu" className="cg-skip-link">
+        Aller au contenu principal
+      </a>
       <PublicNavbar />
-      <main>
+      <main id="contenu" tabIndex={-1}>
         <HeroSection />
         <UpcomingOutingsSection />
         <HowItWorksSection />

@@ -31,7 +31,13 @@ function StudentAccess({ children }) {
       })
   }, [])
 
-  if (!ready) return <main className="grid min-h-screen place-items-center bg-slate-50 text-sm text-slate-600">Vérification de votre session…</main>
+  if (!ready) {
+    return (
+      <main className="grid min-h-screen place-items-center bg-campus-sand-50 px-5 text-center text-base text-campus-ink-700">
+        Vérification de votre session…
+      </main>
+    )
+  }
   return children
 }
 

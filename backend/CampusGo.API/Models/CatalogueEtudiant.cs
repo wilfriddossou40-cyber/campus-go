@@ -2,7 +2,14 @@ namespace CampusGo.API.Models;
 
 public static class CatalogueEtudiant
 {
-    public static IReadOnlyList<string> Filieres { get; } = ["GI", "GC", "GT", "EGP", "EGMP", "GE"];
+    public static IReadOnlyList<string> Filieres { get; } =
+    [
+        "Génie Informatique",
+        "Génie Civil",
+        "Entrepreneuriat et Gestion des Projets",
+        "Gestion des Marchés Publics",
+        "Génie Topographique"
+    ];
     public static IReadOnlyList<string> Niveaux { get; } = ["L1", "L2", "L3", "M1", "M2"];
 
     public static string? NormaliserFiliere(string? valeur) => Normaliser(valeur, Filieres);
